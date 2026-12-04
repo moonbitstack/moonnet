@@ -309,8 +309,8 @@ a:hover {
 }
 
 .nav__brand svg {
-  width: 32px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   color: var(--signal);
   flex: none;
 }
