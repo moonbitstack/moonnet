@@ -119,7 +119,7 @@ async fn Conn::fill(self : Conn) -> Bool {
   guard self.sock.read_some() is Some(more) else { return false }
   let buffer = @buffer.Buffer::Buffer(capacity=self.available() + more.length())
   buffer.write_bytesview(self.view())
-  buffer.write_bytes(more)
+  buffer.write_bytesview(more)
   self.held = buffer.to_bytes()
   self.at = 0
   true

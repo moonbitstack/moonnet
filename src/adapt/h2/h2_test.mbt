@@ -207,7 +207,7 @@ async test "h2: a body larger than the flow-control window arrives whole" {
     let got = @buffer.Buffer::Buffer(capacity=size)
     while conn.read(stream) is Some(piece) {
       total += piece.length()
-      got.write_bytes(piece)
+      got.write_bytesview(piece)
     }
     assert_eq(total, size)
     assert_true(got.to_bytes() == body)
@@ -240,7 +240,7 @@ async test "h2: a request body streamed in pieces reaches the peer" {
               end=false,
             )
           }
-          Ok(@http2.Event::Data(data~, ..)) => held.write_bytes(data)
+          Ok(@http2.Event::Data(data~, ..)) => held.write_bytesview(data)
           Ok(@http2.Event::End(..)) => {
             let body = held.to_bytes()
             seen.val = @utf8.decode_lossy(body[:])

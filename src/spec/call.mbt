@@ -27,7 +27,7 @@ pub async fn read_to_end(
         "a body larger than the limit this reader holds",
       )
     }
-    buffer.write_bytes(chunk)
+    buffer.write_bytesview(chunk)
   }
   buffer.to_bytes()
 }
