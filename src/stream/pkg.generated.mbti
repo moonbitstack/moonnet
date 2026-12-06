@@ -1,0 +1,56 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moonnet/stream"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn copy(&Reader, &Writer, chunk? : Int32, limit? : Int32) -> Int32 raise Refused
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror Refused {
+  Closed
+  Eof
+  Limit(limit~ : Int32)
+  Io(String)
+}
+
+// Types and methods
+pub struct BufferReader {
+  // private fields
+}
+pub fn BufferReader::new(BytesView) -> Self
+pub fn BufferReader::read(Self, Int32) -> Bytes
+pub impl Reader for BufferReader
+
+pub struct BufferWriter {
+  // private fields
+}
+pub fn BufferWriter::flush(Self) -> Unit
+pub fn BufferWriter::new(size_hint? : Int32) -> Self
+pub fn BufferWriter::to_bytes(Self) -> Bytes
+pub fn BufferWriter::write(Self, BytesView) -> Int32
+pub impl Writer for BufferWriter
+
+// Type aliases
+
+// Traits
+pub(open) trait AsyncReader {
+  async fn read(Self, Int32) -> Bytes raise Refused
+}
+
+pub(open) trait AsyncWriter {
+  async fn write(Self, BytesView) -> Int32 raise Refused
+  async fn flush(Self) -> Unit raise Refused
+}
+
+pub(open) trait Reader {
+  fn read(Self, Int32) -> Bytes raise Refused
+}
+
+pub(open) trait Writer {
+  fn write(Self, BytesView) -> Int32 raise Refused
+  fn flush(Self) -> Unit raise Refused
+}

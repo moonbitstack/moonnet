@@ -172,3 +172,4 @@ STREAM_STATE_ERROR at the peer, so ask for a stop on a stream that is in use.
 - The sockets exist on the native and wasm backends. On js and wasm-gc the packages that drive
   them are empty, so a program that dials is native or wasm.
 - The default port is 12000 for a server this library starts, and 443/80 for `connect(url)`.
+- `moonnet/stream` provides four-target `Reader`/`Writer`/`AsyncReader`/`AsyncWriter` traits and budget-checked `copy`; `moonnet/vfs` provides the open `Fs` trait with `MemFs` (four-target) and `OsFs` (native).

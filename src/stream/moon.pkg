@@ -1,0 +1,5 @@
+// Four-target stream contracts with incremental budget enforcement.
+import {
+  "moonbitlang/core/buffer",
+  "moonbitlang/core/debug",
+}

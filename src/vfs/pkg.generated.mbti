@@ -1,0 +1,71 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moonnet/vfs"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror Refused {
+  NotFound(path~ : String)
+  AlreadyExists(path~ : String)
+  NotADir(path~ : String)
+  IsADir(path~ : String)
+  Permission(path~ : String)
+  Io(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Kind {
+  File
+  Dir
+}
+
+pub struct MemFs {
+  // private fields
+}
+pub fn MemFs::exists(Self, String) -> Bool
+pub fn MemFs::list(Self, String) -> Array[String] raise Refused
+pub fn MemFs::mkdir(Self, String) -> Unit raise Refused
+pub fn MemFs::new() -> Self
+pub fn MemFs::read(Self, String) -> Bytes raise Refused
+pub fn MemFs::remove(Self, String) -> Unit raise Refused
+pub fn MemFs::stat(Self, String) -> Meta raise Refused
+pub fn MemFs::write(Self, String, BytesView) -> Unit raise Refused
+pub impl Fs for MemFs
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Meta {
+  kind : Kind
+  size : Int64
+}
+
+pub struct OsFs {
+  root : String
+}
+pub fn OsFs::exists(Self, String) -> Bool
+pub fn OsFs::list(Self, String) -> Array[String] raise Refused
+pub fn OsFs::mkdir(Self, String) -> Unit raise Refused
+pub fn OsFs::new(root? : String) -> Self
+pub fn OsFs::read(Self, String) -> Bytes raise Refused
+pub fn OsFs::remove(Self, String) -> Unit raise Refused
+pub fn OsFs::stat(Self, String) -> Meta raise Refused
+pub fn OsFs::write(Self, String, BytesView) -> Unit raise Refused
+pub impl Fs for OsFs
+
+// Type aliases
+
+// Traits
+pub(open) trait Fs {
+  fn read(Self, String) -> Bytes raise Refused
+  fn write(Self, String, BytesView) -> Unit raise Refused
+  fn exists(Self, String) -> Bool
+  fn stat(Self, String) -> Meta raise Refused
+  fn list(Self, String) -> Array[String] raise Refused
+  fn mkdir(Self, String) -> Unit raise Refused
+  fn remove(Self, String) -> Unit raise Refused
+}

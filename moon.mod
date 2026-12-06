@@ -1,6 +1,6 @@
 name = "moonbitstack/moonnet"
 
-version = "0.2.3"
+version = "0.3.0"
 
 readme = "README.md"
 
@@ -56,13 +56,14 @@ description = "Networking for MoonBit: connections, listeners and dialers over T
 
 import {
   "moonbitstack/moontls@0.10.5",
-  "moonbitstack/mooncred@0.8.2",
+  "moonbitstack/mooncred@0.9.0",
   "moonbitstack/mooncrypt@0.5.3",
   "moonbitstack/moonhttp@0.16.2",
   "moonbitstack/moonquic@0.4.2",
   "moonbitstack/moonbase@0.5.2",
   "moonbitstack/moonurl@0.3.2",
   "moonbitlang/async@0.22.11",
+  "moonbitlang/x@0.5.7",
 }
 
 source = "src"

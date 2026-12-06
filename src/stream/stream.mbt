@@ -1,0 +1,157 @@
+// Copyright 2026 Leo Cheng
+// SPDX-License-Identifier: Apache-2.0
+
+///|
+/// Stream read/write error.
+#derive(Eq, @debug.Debug)
+pub(all) suberror Refused {
+  Closed
+  Eof
+  Limit(limit~ : Int32)
+  Io(String)
+}
+
+///|
+/// Synchronous byte reader contract.
+pub(open) trait Reader {
+  fn read(Self, Int32) -> Bytes raise Refused
+}
+
+///|
+/// Synchronous byte writer contract.
+pub(open) trait Writer {
+  fn write(Self, BytesView) -> Int32 raise Refused
+  fn flush(Self) -> Unit raise Refused
+}
+
+///|
+/// Asynchronous byte reader contract.
+pub(open) trait AsyncReader {
+  async fn read(Self, Int32) -> Bytes raise Refused
+}
+
+///|
+/// Asynchronous byte writer contract.
+pub(open) trait AsyncWriter {
+  async fn write(Self, BytesView) -> Int32 raise Refused
+  async fn flush(Self) -> Unit raise Refused
+}
+
+///|
+/// In-memory `Reader` over an immutable byte slice.
+pub struct BufferReader {
+  priv data : Bytes
+  priv mut pos : Int32
+}
+
+///|
+/// Creates a `BufferReader` from `data`.
+pub fn BufferReader::new(data : BytesView) -> BufferReader {
+  { data: data.to_owned(), pos: 0, }
+}
+
+///|
+/// Reads up to `n` bytes; returns empty `Bytes` at EOF.
+pub fn BufferReader::read(self : BufferReader, n : Int32) -> Bytes {
+  if n <= 0 || self.pos >= self.data.length() {
+    return b""
+  }
+  let avail = self.data.length() - self.pos
+  let take = if n < avail { n } else { avail }
+  let out = self.data[self.pos:self.pos + take].to_owned()
+  self.pos += take
+  out
+}
+
+///|
+pub impl Reader for BufferReader with fn read(self, n) {
+  self.read(n)
+}
+
+///|
+/// In-memory `Writer` backed by a growable buffer.
+pub struct BufferWriter {
+  priv buf : @buffer.Buffer
+}
+
+///|
+/// Creates an empty `BufferWriter`.
+pub fn BufferWriter::new(size_hint~ : Int32 = 256) -> BufferWriter {
+  { buf: Buffer(capacity=size_hint), }
+}
+
+///|
+/// Appends `data` to the buffer and returns the byte count written.
+pub fn BufferWriter::write(self : BufferWriter, data : BytesView) -> Int32 {
+  self.buf.write_bytesview(data)
+  data.length()
+}
+
+///|
+/// No-op flush for in-memory buffer.
+pub fn BufferWriter::flush(_self : BufferWriter) -> Unit {
+  ()
+}
+
+///|
+/// Returns the accumulated bytes.
+pub fn BufferWriter::to_bytes(self : BufferWriter) -> Bytes {
+  self.buf.to_bytes()
+}
+
+///|
+pub impl Writer for BufferWriter with fn write(self, data) {
+  self.write(data)
+}
+
+///|
+pub impl Writer for BufferWriter with fn flush(self) {
+  self.flush()
+}
+
+///|
+/// Copies from `src` to `dst` in `chunk` increments, enforcing `limit` before each write.
+pub fn copy(
+  src : &Reader,
+  dst : &Writer,
+  chunk~ : Int32 = 16384,
+  limit? : Int32,
+) -> Int32 raise Refused {
+  let step = if chunk <= 0 { 16384 } else { chunk }
+  let mut total = 0
+  while true {
+    let ask = match limit {
+      Some(max) => {
+        let rem = max - total
+        if rem <= 0 {
+          let probe = src.read(1)
+          if probe.length() > 0 {
+            raise Refused::Limit(limit=max)
+          }
+          break
+        }
+        if step < rem {
+          step
+        } else {
+          rem
+        }
+      }
+      None => step
+    }
+    let part = src.read(ask)
+    if part.length() == 0 {
+      break
+    }
+    match limit {
+      Some(max) =>
+        if total + part.length() > max {
+          raise Refused::Limit(limit=max)
+        }
+      None => ()
+    }
+    let written = dst.write(part[:])
+    total += written
+  }
+  dst.flush()
+  total
+}

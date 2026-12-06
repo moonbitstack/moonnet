@@ -1,0 +1,88 @@
+// Copyright 2026 Leo Cheng
+// SPDX-License-Identifier: Apache-2.0
+
+///|
+/// Native OS filesystem placeholder on non-native targets.
+pub struct OsFs {
+  root : String
+}
+
+///|
+/// Creates an `OsFs` rooted at `root`.
+pub fn OsFs::new(root~ : String = "") -> OsFs {
+  { root, }
+}
+
+///|
+pub fn OsFs::exists(_self : OsFs, _path : String) -> Bool {
+  false
+}
+
+///|
+pub fn OsFs::read(_self : OsFs, _path : String) -> Bytes raise Refused {
+  raise Refused::Io("OsFs is native-only")
+}
+
+///|
+pub fn OsFs::write(
+  _self : OsFs,
+  _path : String,
+  _data : BytesView,
+) -> Unit raise Refused {
+  raise Refused::Io("OsFs is native-only")
+}
+
+///|
+pub fn OsFs::stat(_self : OsFs, _path : String) -> Meta raise Refused {
+  raise Refused::Io("OsFs is native-only")
+}
+
+///|
+pub fn OsFs::list(_self : OsFs, _path : String) -> Array[String] raise Refused {
+  raise Refused::Io("OsFs is native-only")
+}
+
+///|
+pub fn OsFs::mkdir(_self : OsFs, _path : String) -> Unit raise Refused {
+  raise Refused::Io("OsFs is native-only")
+}
+
+///|
+pub fn OsFs::remove(_self : OsFs, _path : String) -> Unit raise Refused {
+  raise Refused::Io("OsFs is native-only")
+}
+
+///|
+pub impl Fs for OsFs with fn read(self, path) {
+  self.read(path)
+}
+
+///|
+pub impl Fs for OsFs with fn write(self, path, data) {
+  self.write(path, data)
+}
+
+///|
+pub impl Fs for OsFs with fn exists(self, path) {
+  self.exists(path)
+}
+
+///|
+pub impl Fs for OsFs with fn stat(self, path) {
+  self.stat(path)
+}
+
+///|
+pub impl Fs for OsFs with fn list(self, path) {
+  self.list(path)
+}
+
+///|
+pub impl Fs for OsFs with fn mkdir(self, path) {
+  self.mkdir(path)
+}
+
+///|
+pub impl Fs for OsFs with fn remove(self, path) {
+  self.remove(path)
+}
