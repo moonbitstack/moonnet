@@ -253,6 +253,8 @@ TLS records stay in sequence.
 The sockets are `moonbitlang/async`'s, which exist on the native and wasm backends; on js and
 wasm-gc the packages that drive them are empty.
 
+Beyond HTTP-shaped `spec`, `moonnet/stream` provides raw async `ByteStream`, `DatagramSocket`, and `BufferStream` for binary protocols, `moonnet/dns` resolves records via `moondns`, and `moonnet/vfs` offers sandboxed `MemFs` / `OsFs` backed by `moonglob.jail_resolve` and 64-bit `ByteSource`.
+
 ## Examples
 
 | Directory | What it does |
