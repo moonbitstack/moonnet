@@ -166,3 +166,13 @@ pub impl Fs for OsFs with fn mkdir(self, path) {
 pub impl Fs for OsFs with fn remove(self, path) {
   self.remove(path)
 }
+
+///|
+/// Open a native file as a 64-bit `@slice.ByteSource`.
+pub fn OsFs::open_source(
+  self : OsFs,
+  path : String,
+) -> MemFileSource raise Refused {
+  let data = self.read(path)
+  MemFileSource::new(data[:])
+}

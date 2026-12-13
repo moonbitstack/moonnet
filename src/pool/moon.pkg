@@ -6,6 +6,7 @@
 import {
   "moonbitstack/moonnet/spec",
   "moonbitstack/moonnet/tcp",
+  "moonbitstack/moonpool",
   "moonbitlang/async",
   "moonbitlang/async/cond_var",
   "moonbitlang/core/env",

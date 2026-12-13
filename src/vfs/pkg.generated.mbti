@@ -3,9 +3,11 @@ package "moonbitstack/moonnet/vfs"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitstack/moonvar/slice",
 }
 
 // Values
+pub fn glob(&Fs, String, StringView) -> Array[String] raise Refused
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -25,6 +27,12 @@ pub(all) enum Kind {
   Dir
 }
 
+pub struct MemFileSource {
+  // private fields
+}
+pub fn MemFileSource::new(BytesView) -> Self
+pub impl @slice.ByteSource for MemFileSource
+
 pub struct MemFs {
   // private fields
 }
@@ -32,6 +40,7 @@ pub fn MemFs::exists(Self, String) -> Bool
 pub fn MemFs::list(Self, String) -> Array[String] raise Refused
 pub fn MemFs::mkdir(Self, String) -> Unit raise Refused
 pub fn MemFs::new() -> Self
+pub fn MemFs::open_source(Self, String) -> MemFileSource raise Refused
 pub fn MemFs::read(Self, String) -> Bytes raise Refused
 pub fn MemFs::remove(Self, String) -> Unit raise Refused
 pub fn MemFs::stat(Self, String) -> Meta raise Refused
@@ -51,6 +60,7 @@ pub fn OsFs::exists(Self, String) -> Bool
 pub fn OsFs::list(Self, String) -> Array[String] raise Refused
 pub fn OsFs::mkdir(Self, String) -> Unit raise Refused
 pub fn OsFs::new(root? : String) -> Self
+pub fn OsFs::open_source(Self, String) -> MemFileSource raise Refused
 pub fn OsFs::read(Self, String) -> Bytes raise Refused
 pub fn OsFs::remove(Self, String) -> Unit raise Refused
 pub fn OsFs::stat(Self, String) -> Meta raise Refused

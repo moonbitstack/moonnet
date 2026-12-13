@@ -426,3 +426,13 @@ pub fn Pool::close(self : Pool) -> Unit {
   self.idle = Map([])
   self.changed.broadcast()
 }
+
+///|
+/// Convert this pool `Config` into `@moonpool.Limits`.
+pub fn Config::limits(self : Config) -> @moonpool.Limits {
+  @moonpool.Limits::new(
+    size=self.max_total,
+    idle=self.max_idle,
+    keep=@moonpool.forever,
+  )
+}

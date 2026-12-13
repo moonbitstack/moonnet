@@ -155,3 +155,97 @@ pub fn copy(
   dst.flush()
   total
 }
+
+///|
+/// Full-duplex asynchronous byte stream contract.
+pub(open) trait ByteStream {
+  async fn read(Self, Int32) -> Bytes raise Refused
+  async fn write(Self, BytesView) -> Int32 raise Refused
+  async fn flush(Self) -> Unit raise Refused
+  async fn close(Self) -> Unit
+}
+
+///|
+/// Asynchronous datagram socket contract.
+pub(open) trait DatagramSocket {
+  async fn send_to(Self, BytesView, String, Int32) -> Int32 raise Refused
+  async fn recv_from(Self, Int32) -> (Bytes, String, Int32) raise Refused
+  async fn close(Self) -> Unit
+}
+
+///|
+/// In-memory `ByteStream` backed by an input buffer and growable output buffer.
+pub struct BufferStream {
+  priv input : BufferReader
+  priv output : BufferWriter
+  priv mut closed : Bool
+}
+
+///|
+/// Creates a `BufferStream` seeded with `input` bytes for reading.
+pub fn BufferStream::new(input~ : BytesView = b"") -> BufferStream {
+  {
+    input: BufferReader::new(input),
+    output: BufferWriter::new(),
+    closed: false,
+  }
+}
+
+///|
+/// Returns all bytes written to this `BufferStream`.
+pub fn BufferStream::written(self : BufferStream) -> Bytes {
+  self.output.to_bytes()
+}
+
+///|
+pub impl ByteStream for BufferStream with fn read(self, n) {
+  if self.closed {
+    raise Refused::Closed
+  }
+  self.input.read(n)
+}
+
+///|
+pub impl ByteStream for BufferStream with fn write(self, data) {
+  if self.closed {
+    raise Refused::Closed
+  }
+  self.output.write(data)
+}
+
+///|
+pub impl ByteStream for BufferStream with fn flush(_self) {
+  ()
+}
+
+///|
+pub impl ByteStream for BufferStream with fn close(self) {
+  self.closed = true
+}
+
+///|
+/// Read up to `dst.length()` bytes from `src` directly into `dst`.
+pub fn read_into(
+  src : &Reader,
+  dst : @slice.MutByteSlice,
+) -> Int32 raise Refused {
+  let n = dst.length()
+  if n <= 0 {
+    return 0
+  }
+  let got = src.read(n)
+  dst.copy_from(got[:], at=0) catch {
+    e => raise Refused::Io("MutByteSlice copy failed: \{e}")
+  }
+  got.length()
+}
+
+///|
+/// Write the contents of `src` to `dst`.
+pub fn write_slice(
+  dst : &Writer,
+  src : @slice.MutByteSlice,
+) -> Int32 raise Refused {
+  let bytes = src.to_bytes()
+  dst.write(bytes[:])
+}

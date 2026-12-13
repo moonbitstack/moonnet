@@ -5,4 +5,5 @@
 // so in its own manifest; this one holds no socket.
 import {
   "moonbitlang/core/buffer",
+  "moonbitstack/moonip",
 }

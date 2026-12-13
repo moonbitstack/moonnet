@@ -3,10 +3,15 @@ package "moonbitstack/moonnet/stream"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitstack/moonvar/slice",
 }
 
 // Values
 pub fn copy(&Reader, &Writer, chunk? : Int32, limit? : Int32) -> Int32 raise Refused
+
+pub fn read_into(&Reader, @slice.MutByteSlice) -> Int32 raise Refused
+
+pub fn write_slice(&Writer, @slice.MutByteSlice) -> Int32 raise Refused
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -24,6 +29,13 @@ pub struct BufferReader {
 pub fn BufferReader::new(BytesView) -> Self
 pub fn BufferReader::read(Self, Int32) -> Bytes
 pub impl Reader for BufferReader
+
+pub struct BufferStream {
+  // private fields
+}
+pub fn BufferStream::new(input? : BytesView) -> Self
+pub fn BufferStream::written(Self) -> Bytes
+pub impl ByteStream for BufferStream
 
 pub struct BufferWriter {
   // private fields
@@ -44,6 +56,19 @@ pub(open) trait AsyncReader {
 pub(open) trait AsyncWriter {
   async fn write(Self, BytesView) -> Int32 raise Refused
   async fn flush(Self) -> Unit raise Refused
+}
+
+pub(open) trait ByteStream {
+  async fn read(Self, Int32) -> Bytes raise Refused
+  async fn write(Self, BytesView) -> Int32 raise Refused
+  async fn flush(Self) -> Unit raise Refused
+  async fn close(Self) -> Unit
+}
+
+pub(open) trait DatagramSocket {
+  async fn send_to(Self, BytesView, String, Int32) -> Int32 raise Refused
+  async fn recv_from(Self, Int32) -> (Bytes, String, Int32) raise Refused
+  async fn close(Self) -> Unit
 }
 
 pub(open) trait Reader {

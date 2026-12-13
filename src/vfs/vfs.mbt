@@ -43,25 +43,9 @@ pub(open) trait Fs {
 
 ///|
 fn norm_path(raw : String) -> String raise Refused {
-  let parts : Array[String] = []
-  for seg in raw.split("/") {
-    let s = seg.to_owned()
-    if s == "" || s == "." {
-      continue
-    }
-    if s == ".." {
-      if parts.is_empty() {
-        raise Refused::Permission(path=raw)
-      }
-      ignore(parts.unsafe_pop())
-    } else {
-      parts.push(s)
-    }
-  }
-  if parts.is_empty() {
-    "/"
-  } else {
-    "/" + parts.join("/")
+  let rel = raw.trim_start(chars="/")
+  @moonglob.jail_resolve("/", rel) catch {
+    _ => raise Refused::Permission(path=raw)
   }
 }
 
@@ -254,4 +238,56 @@ pub impl Fs for MemFs with fn mkdir(self, path) {
 ///|
 pub impl Fs for MemFs with fn remove(self, path) {
   self.remove(path)
+}
+
+///|
+/// Filter entries in `dir` matching `pattern` using `moonglob`.
+pub fn glob(
+  fs : &Fs,
+  dir : String,
+  pattern : StringView,
+) -> Array[String] raise Refused {
+  let entries = fs.list(dir)
+  let out : Array[String] = []
+  for name in entries {
+    let matched = @moonglob.glob_match(pattern, name[:]) catch {
+      e => raise Refused::Io("invalid glob: \{e}")
+    }
+    if matched {
+      out.push(name)
+    }
+  }
+  out
+}
+
+///|
+/// 64-bit random-access `@slice.ByteSource` backed by an immutable in-memory file.
+pub struct MemFileSource {
+  priv inner : @slice.BytesSource
+}
+
+///|
+/// Create a `MemFileSource` from `data`.
+pub fn MemFileSource::new(data : BytesView) -> MemFileSource {
+  { inner: @slice.BytesSource::of(data), }
+}
+
+///|
+pub impl @slice.ByteSource for MemFileSource with fn length(self) {
+  @slice.ByteSource::length(self.inner)
+}
+
+///|
+pub impl @slice.ByteSource for MemFileSource with fn read_at(self, offset, dst) {
+  @slice.ByteSource::read_at(self.inner, offset, dst)
+}
+
+///|
+/// Open an existing `MemFs` file as a 64-bit `@slice.ByteSource`.
+pub fn MemFs::open_source(
+  self : MemFs,
+  path : String,
+) -> MemFileSource raise Refused {
+  let data = self.read(path)
+  MemFileSource::new(data[:])
 }

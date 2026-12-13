@@ -1,0 +1,45 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moonnet/dns"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitstack/moondns",
+  "moonbitstack/moonip",
+}
+
+// Values
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror Refused {
+  Wire(@moondns.Refused)
+  InvalidName(String)
+  MismatchedId(want~ : Int32, got~ : Int32)
+  ServerFailure(rcode~ : Int32)
+  Transport(String)
+}
+
+// Types and methods
+pub struct MockTransport {
+  // private fields
+}
+pub fn MockTransport::new(async (BytesView) -> Bytes raise Refused) -> Self
+pub impl Transport for MockTransport
+
+pub struct Resolver {
+  // private fields
+}
+pub fn Resolver::new(&Transport, seed_id? : Int32) -> Self
+pub async fn Resolver::query(Self, StringView, @moondns.RecordType, rd? : Bool) -> @moondns.Message raise Refused
+pub async fn Resolver::resolve_a(Self, StringView) -> Array[@moonip.Addr] raise Refused
+pub async fn Resolver::resolve_aaaa(Self, StringView) -> Array[@moonip.Addr] raise Refused
+pub async fn Resolver::resolve_mx(Self, StringView) -> Array[(Int32, String)] raise Refused
+pub async fn Resolver::resolve_srv(Self, StringView) -> Array[(Int32, Int32, Int32, String)] raise Refused
+pub async fn Resolver::resolve_txt(Self, StringView) -> Array[Bytes] raise Refused
+
+// Type aliases
+
+// Traits
+pub(open) trait Transport {
+  async fn exchange(Self, BytesView) -> Bytes raise Refused
+}

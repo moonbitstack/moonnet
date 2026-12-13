@@ -179,3 +179,17 @@ pub fn Request::field(self : Request, name : String) -> String? {
 pub fn Response::field(self : Response, name : String) -> String? {
   find(self.fields, name)
 }
+
+///|
+/// Parse `host` as an IPv4/IPv6 literal address if valid.
+pub fn parse_addr(host : StringView) -> @moonip.Addr? {
+  Some(@moonip.Addr::parse(host)) catch {
+    _ => None
+  }
+}
+
+///|
+/// Whether `host` is an IPv4 or IPv6 literal address.
+pub fn is_ip_literal(host : StringView) -> Bool {
+  parse_addr(host) is Some(_)
+}

@@ -2,4 +2,9 @@
 import {
   "moonbitlang/core/buffer",
   "moonbitlang/core/debug",
+  "moonbitstack/moonvar/slice",
 }
+
+import {
+  "moonbitstack/moonvar/slice",
+} for "test"

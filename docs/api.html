@@ -53,7 +53,9 @@
 <a href="#pkg-spec" class="toc__pkg">moonnet/spec</a>
 <a href="#spec-v-call" class="toc-sub">call</a>
 <a href="#spec-v-find" class="toc-sub">find</a>
+<a href="#spec-v-is_ip_literal" class="toc-sub">is_ip_literal</a>
 <a href="#spec-v-lines" class="toc-sub">lines</a>
+<a href="#spec-v-parse_addr" class="toc-sub">parse_addr</a>
 <a href="#spec-v-read_to_end" class="toc-sub">read_to_end</a>
 <a href="#spec-v-table" class="toc-sub">table</a>
 <a href="#spec-t-Body" class="toc-sub">Body</a>
@@ -190,6 +192,7 @@
 <a href="#pkg-pool" class="toc__pkg">moonnet/pool</a>
 <a href="#pool-v-defaults" class="toc-sub">defaults</a>
 <a href="#pool-t-Config" class="toc-sub">Config</a>
+<a href="#pool-m-Config-limits" class="toc-sub toc-sub--deep">Config.limits</a>
 <a href="#pool-t-Handout" class="toc-sub">Handout</a>
 <a href="#pool-m-Handout-close" class="toc-sub toc-sub--deep">Handout.close</a>
 <a href="#pool-m-Handout-is_ready" class="toc-sub toc-sub--deep">Handout.is_ready</a>
@@ -240,7 +243,9 @@
 <p class="api-blurb">The contract: one exchange, whatever carries it.</p>
 <div class="api-item" id="spec-v-call"><div class="api-sig"><span class="kw">pub async fn</span> <span class="fn">call</span>(&amp;Conn, Request) <span class="kw">-&gt;</span> (Response, Bytes)</div></div>
 <div class="api-item" id="spec-v-find"><div class="api-sig"><span class="kw">pub fn</span> <span class="fn">find</span>(Array[Field], String) <span class="kw">-&gt;</span> String?</div><p class="api-desc">The first field named <code>name</code>, matched without regard to case.</p></div>
+<div class="api-item" id="spec-v-is_ip_literal"><div class="api-sig"><span class="kw">pub fn</span> <span class="fn">is_ip_literal</span>(StringView) <span class="kw">-&gt;</span> Bool</div><p class="api-desc">Whether <code>host</code> is an IPv4 or IPv6 literal address.</p></div>
 <div class="api-item" id="spec-v-lines"><div class="api-sig"><span class="kw">pub fn</span> <span class="fn">lines</span>(Array[Field]) <span class="kw">-&gt;</span> String</div><p class="api-desc"><code>name: value</code> lines, the form a head is shown in by a person reading a log.</p></div>
+<div class="api-item" id="spec-v-parse_addr"><div class="api-sig"><span class="kw">pub fn</span> <span class="fn">parse_addr</span>(StringView) <span class="kw">-&gt;</span> @moonip.Addr?</div><p class="api-desc">Parse <code>host</code> as an IPv4/IPv6 literal address if valid.</p></div>
 <div class="api-item" id="spec-v-read_to_end"><div class="api-sig"><span class="kw">pub async fn</span> <span class="fn">read_to_end</span>(&amp;Conn, Stream, limit? : Int32) <span class="kw">-&gt;</span> Bytes</div></div>
 <div class="api-item" id="spec-v-table"><div class="api-sig"><span class="kw">pub fn</span> <span class="fn">table</span>(Array[Field]) <span class="kw">-&gt;</span> Map[String, String]</div><p class="api-desc">Every field of a head as one lower-cased name to its value, the last one winning, as a map lookup would.</p></div>
 <div class="api-item" id="spec-t-Body"><div class="api-sig"><span class="kw">pub(all) enum</span> Body</div><p class="api-desc">Where a message&#x27;s body comes from.</p><div class="api-sub"><div class="api-sig api-sig--member">Empty</div><div class="api-vdoc"><p class="api-desc">No body: the message ends where its head does.</p></div><div class="api-sig api-sig--member">Bytes(Bytes)</div><div class="api-vdoc"><p class="api-desc">A body that is at hand, sent in full before the reply is read.</p></div><div class="api-sig api-sig--member">Streaming</div><div class="api-vdoc"><p class="api-desc">A body the caller sends with <code>send</code> after the exchange is open, in pieces whose length is not known when the head goes out.</p></div></div></div>
@@ -392,6 +397,7 @@
 <p class="api-blurb">Connections kept by host, port and ALPN.</p>
 <div class="api-item" id="pool-v-defaults"><div class="api-sig"><span class="kw">pub let</span> <span class="fn">defaults</span> : Config</div><p class="api-desc">The presets: an idle connection lives half a minute, a key keeps eight, the pool holds sixty-four, a reused one is peeked at, and a caller waits five seconds for a slot. These are the values curl and Go&#x27;s transport settle near; what matters more is that all five are named and can be changed.</p></div>
 <div class="api-item" id="pool-t-Config"><div class="api-sig"><span class="kw">pub(all) struct</span> Config</div><p class="api-desc">How a pool behaves. Every one of these is a number a caller will want to change, so all of them are here rather than in the code.</p><div class="api-sub"><div class="api-sig api-sig--member">idle : Int32</div><div class="api-sig api-sig--member">max_idle : Int32</div><div class="api-sig api-sig--member">max_total : Int32</div><div class="api-sig api-sig--member">liveness : Liveness</div><div class="api-sig api-sig--member">wait : Int32</div></div></div>
+<div class="api-item" id="pool-m-Config-limits"><div class="api-sig"><span class="kw">pub fn</span> Config::<span class="fn">limits</span>(Self) <span class="kw">-&gt;</span> @moonpool.Limits</div><p class="api-desc">Convert this pool <code>Config</code> into <code>@moonpool.Limits</code>.</p></div>
 <div class="api-item" id="pool-t-Handout"><div class="api-sig"><span class="kw">pub(all) struct</span> Handout</div><p class="api-desc">A connection handed out by a pool: the contract&#x27;s eight methods, and a <code>close</code> that puts the connection back for the next caller instead of shutting the socket.</p><div class="api-sub"><div class="api-sig api-sig--member">pool : Pool</div><div class="api-sig api-sig--member">key : Key</div><div class="api-sig api-sig--member">raw : @tcp.Conn</div><div class="api-sig api-sig--member">conn : &amp;@spec.Conn</div><div class="api-sig api-sig--member">mut standing : Standing</div></div></div>
 <div class="api-item" id="pool-m-Handout-close"><div class="api-sig"><span class="kw">pub async fn</span> Handout::<span class="fn">close</span>(Self) <span class="kw">-&gt;</span> Unit</div></div>
 <div class="api-item" id="pool-m-Handout-is_ready"><div class="api-sig"><span class="kw">pub fn</span> Handout::<span class="fn">is_ready</span>(Self) <span class="kw">-&gt;</span> Bool</div></div>

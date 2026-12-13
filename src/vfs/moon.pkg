@@ -2,7 +2,13 @@
 import {
   "moonbitlang/core/debug",
   "moonbitlang/x/fs" @xfs,
+  "moonbitstack/moonglob",
+  "moonbitstack/moonvar/slice",
 }
+
+import {
+  "moonbitstack/moonvar/slice",
+} for "test"
 
 warnings = "-29"
 

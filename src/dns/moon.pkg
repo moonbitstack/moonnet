@@ -1,0 +1,19 @@
+// Asynchronous DNS resolution backed by moondns wire messages.
+import {
+  "moonbitlang/core/debug",
+  "moonbitstack/moondns",
+  "moonbitstack/moonip",
+}
+
+import {
+  "moonbitlang/async",
+  "moonbitstack/moondns",
+  "moonbitstack/moonip",
+  "moonbitstack/moonnet/dns",
+} for "test"
+
+options(
+  targets: { "dns_test.mbt": [ "native", "wasm", "js" ] },
+)
+
+warnings = "-29"

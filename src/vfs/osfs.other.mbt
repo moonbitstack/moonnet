@@ -86,3 +86,12 @@ pub impl Fs for OsFs with fn mkdir(self, path) {
 pub impl Fs for OsFs with fn remove(self, path) {
   self.remove(path)
 }
+
+///|
+/// Open a file as a 64-bit `@slice.ByteSource` (native-only).
+pub fn OsFs::open_source(
+  _self : OsFs,
+  _path : String,
+) -> MemFileSource raise Refused {
+  raise Refused::Io("OsFs is native-only")
+}

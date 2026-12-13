@@ -3,6 +3,7 @@ package "moonbitstack/moonnet/spec"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitstack/moonip",
 }
 
 // Values
@@ -10,7 +11,11 @@ pub async fn call(&Conn, Request) -> (Response, Bytes)
 
 pub fn find(Array[Field], String) -> String?
 
+pub fn is_ip_literal(StringView) -> Bool
+
 pub fn lines(Array[Field]) -> String
+
+pub fn parse_addr(StringView) -> @moonip.Addr?
 
 pub async fn read_to_end(&Conn, Stream, limit? : Int32) -> Bytes
 
