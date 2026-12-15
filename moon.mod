@@ -1,6 +1,6 @@
 name = "moonbitstack/moonnet"
 
-version = "0.4.0"
+version = "0.4.1"
 
 readme = "README.md"
 
@@ -63,8 +63,9 @@ import {
   "moonbitstack/moonbase@0.5.3",
   "moonbitstack/moonurl@0.3.2",
   "moonbitstack/moonip@0.2.2",
-  "moonbitstack/moonpool@0.5.0",
-  "moonbitstack/moonvar@0.3.3",
+  "moonbitstack/moonpool@0.5.1",
+  "moonbitstack/moonvar@0.3.4",
+  "moonbitstack/moonsync@0.0.2",
   "moonbitstack/moonglob@0.0.1",
   "moonbitstack/moondns@0.0.1",
   "moonbitlang/async@0.22.11",

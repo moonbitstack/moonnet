@@ -3,8 +3,13 @@ import {
   "moonbitlang/core/buffer",
   "moonbitlang/core/debug",
   "moonbitstack/moonvar/slice",
+  "moonbitstack/moonsync" @sync,
+  "moonbitstack/moonsync/chan" @syncchan,
+  "moonbitstack/moonsync/shm" @syncshm,
 }
 
 import {
+  "moonbitlang/core/buffer",
   "moonbitstack/moonvar/slice",
+  "moonbitstack/moonsync" @sync,
 } for "test"

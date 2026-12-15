@@ -7,6 +7,7 @@ import {
   "moonbitstack/moonnet/spec",
   "moonbitstack/moonnet/tcp",
   "moonbitstack/moonpool",
+  "moonbitstack/moonsync",
 }
 
 // Values
@@ -95,6 +96,7 @@ pub async fn Pool::get(Self, Key) -> Handout raise Refused
 pub fn Pool::idle(Self, Key) -> Int32
 pub fn Pool::new(async (Key) -> Opened, config? : Config) -> Self
 pub fn Pool::total(Self) -> Int32
+pub impl @moonsync.Closable for Pool
 
 type Standing
 

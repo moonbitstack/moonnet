@@ -428,6 +428,11 @@ pub fn Pool::close(self : Pool) -> Unit {
 }
 
 ///|
+pub impl @sync.Closable for Pool with fn close_sync(self) {
+  self.close()
+}
+
+///|
 /// Convert this pool `Config` into `@moonpool.Limits`.
 pub fn Config::limits(self : Config) -> @moonpool.Limits {
   @moonpool.Limits::new(
