@@ -422,6 +422,7 @@
 <div class="api-item" id="pool-t-Refused"><div class="api-sig"><span class="kw">pub(all) suberror</span> Refused</div><p class="api-desc">What a pool will not do.</p><div class="api-sub"><div class="api-sig api-sig--member">Busy</div><div class="api-vdoc"><p class="api-desc">The pool is full and no slot came free in time.</p></div><div class="api-sig api-sig--member">Closed</div><div class="api-vdoc"><p class="api-desc">The pool was closed.</p></div><div class="api-sig api-sig--member">Failed(String)</div><div class="api-vdoc"><p class="api-desc">Opening a connection failed.</p></div></div></div>
 <div class="api-item" id="pool-t-Standing"><div class="api-sig"><span class="kw">type</span> Standing</div><p class="api-desc">Where a handed-out connection stands. A connection is reused only from <code>InUse</code>; an exchange that failed, or one that was cut short, leaves it <code>Broken</code> and the socket is shut rather than handed on.</p></div>
 <div class="api-sig api-sig--impl">pub impl @spec.Conn for Handout</div>
+<div class="api-sig api-sig--impl">pub impl @moonsync.Closable for Pool</div>
 <h2 class="api-pkg" id="pkg-root">moonnet</h2>
 <p class="api-blurb">The front door: one import for the connection, the datagram socket and the contract.</p>
 <div class="api-item" id="root-v-bind"><div class="api-sig"><span class="kw">pub async fn</span> <span class="fn">bind</span>(host? : String, port? : Int32) <span class="kw">-&gt;</span> @udp.Socket</div></div>
