@@ -1,6 +1,6 @@
 name = "moonbitstack/moonnet"
 
-version = "0.4.2"
+version = "0.4.3"
 
 readme = "README.md"
 
@@ -55,19 +55,19 @@ keywords = [
 description = "Networking for MoonBit: connections, listeners and dialers over TCP, TLS and QUIC."
 
 import {
-  "moonbitstack/moontls@0.10.8",
-  "moonbitstack/mooncred@0.9.2",
-  "moonbitstack/mooncrypt@0.5.4",
-  "moonbitstack/moonhttp@0.16.4",
-  "moonbitstack/moonquic@0.4.3",
-  "moonbitstack/moonbase@0.5.3",
-  "moonbitstack/moonurl@0.3.4",
-  "moonbitstack/moonip@0.2.2",
-  "moonbitstack/moonpool@0.5.2",
-  "moonbitstack/moonvar@0.3.4",
-  "moonbitstack/moonsync@0.1.1",
-  "moonbitstack/moonglob@0.1.0",
-  "moonbitstack/moondns@0.1.1",
+  "moonbitstack/moontls@0.10.9",
+  "moonbitstack/mooncred@0.9.3",
+  "moonbitstack/mooncrypt@0.5.5",
+  "moonbitstack/moonhttp@0.17.0",
+  "moonbitstack/moonquic@0.4.4",
+  "moonbitstack/moonbase@0.6.0",
+  "moonbitstack/moonurl@0.3.5",
+  "moonbitstack/moonip@0.2.3",
+  "moonbitstack/moonpool@0.5.4",
+  "moonbitstack/moonvar@0.3.5",
+  "moonbitstack/moonsync@0.2.1",
+  "moonbitstack/moonglob@0.1.1",
+  "moonbitstack/moondns@0.1.3",
   "moonbitlang/async@0.22.11",
   "moonbitlang/x@0.5.7",
 }
