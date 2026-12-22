@@ -7,7 +7,7 @@ on:
       - master
   # Twice a month, so a new toolchain or a dependency's release shows up while nothing is pushed.
   schedule:
-    - cron: "48 4 1,16 * *"
+    - cron: "55 14 1,16 * *"
   workflow_dispatch:
 
 jobs:
