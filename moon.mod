@@ -1,6 +1,6 @@
 name = "moonbitstack/moonnet"
 
-version = "0.4.3"
+version = "0.5.0"
 
 readme = "README.md"
 
@@ -49,7 +49,9 @@ keywords = [
   "rfc6455",
   "rfc7301",
   "rfc9000",
-  "moonbit",
+  "tokio",
+  "mio",
+  "smol",
 ]
 
 description = "Networking for MoonBit: connections, listeners and dialers over TCP, TLS and QUIC."

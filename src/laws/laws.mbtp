@@ -1,0 +1,3 @@
+predicate valid_pool_size(n : Int) {
+  n >= 1 && n <= 4096
+}
