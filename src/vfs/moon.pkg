@@ -1,20 +1,24 @@
 // Four-target virtual filesystem contract with in-memory MemFs and native OsFs.
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/encoding/utf8",
   "moonbitlang/x/fs" @xfs,
   "moonbitstack/moonglob",
   "moonbitstack/moonvar/slice",
 }
 
 import {
+  "moonbitlang/core/env",
   "moonbitstack/moonvar/slice",
 } for "test"
 
 warnings = "-29"
 
 options(
+  "native-stub": [ "osfile.c" ],
   targets: {
     "osfs.native.mbt": [ "native" ],
     "osfs.other.mbt": [ "js", "wasm", "wasm-gc" ],
+    "osfs_native_test.mbt": [ "native" ],
   },
 )

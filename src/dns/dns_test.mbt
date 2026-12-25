@@ -58,3 +58,73 @@ async test "Resolver decodes A records and rejects mismatched txn IDs" {
   }
   assert_true(mismatch)
 }
+
+///|
+async test "Resolver decodes RFC 8659 CAA and RFC 9460 HTTPS records" {
+  let name = @moondns.Name::parse("example.com")
+  let caa_transport = @dns.MockTransport::new(req_wire => {
+    let req = @moondns.Message::decode(req_wire) catch {
+      e => raise @dns.Refused::Wire(e)
+    }
+    let resp : @moondns.Message = {
+      header: { ..req.header, qr: true, ancount: 1, },
+      questions: req.questions,
+      answers: [
+        {
+          name,
+          rtype: @moondns.RecordType::CAA,
+          rclass: @moondns.RecordClass::IN,
+          cache_flush: false,
+          ttl: 300U,
+          rdata: @moondns.RData::CAA(
+            flags=0,
+            tag="issue",
+            value=b"letsencrypt.org",
+          ),
+        },
+      ],
+      authorities: [],
+      additionals: [],
+    }
+    resp.encode() catch {
+      e => raise @dns.Refused::Wire(e)
+    }
+  })
+  let caa_res = @dns.Resolver::new(caa_transport, seed_id=88)
+  let caa = caa_res.resolve_caa("example.com")
+  assert_eq(caa, [(0, "issue", b"letsencrypt.org")])
+
+  let https_transport = @dns.MockTransport::new(req_wire => {
+    let req = @moondns.Message::decode(req_wire) catch {
+      e => raise @dns.Refused::Wire(e)
+    }
+    let resp : @moondns.Message = {
+      header: { ..req.header, qr: true, ancount: 1, },
+      questions: req.questions,
+      answers: [
+        {
+          name,
+          rtype: @moondns.RecordType::HTTPS,
+          rclass: @moondns.RecordClass::IN,
+          cache_flush: false,
+          ttl: 300U,
+          rdata: @moondns.RData::HTTPS(
+            priority=1,
+            target=@moondns.Name::root(),
+            params=[{ key: 1, value: b"\x02h3\x02h2", }],
+          ),
+        },
+      ],
+      authorities: [],
+      additionals: [],
+    }
+    resp.encode() catch {
+      e => raise @dns.Refused::Wire(e)
+    }
+  })
+  let https_res = @dns.Resolver::new(https_transport, seed_id=99)
+  let https = https_res.resolve_https("example.com")
+  assert_eq(https.length(), 1)
+  assert_eq(https[0].0, 1)
+  assert_eq(https[0].2, [{ key: 1, value: b"\x02h3\x02h2", }])
+}

@@ -2,6 +2,30 @@
 // SPDX-License-Identifier: Apache-2.0
 
 ///|
+#borrow(path)
+extern "c" fn c_vfs_file_size(path : Bytes) -> Int64 = "moonnet_vfs_file_size"
+
+///|
+#borrow(path, dst)
+extern "c" fn c_vfs_read_at(
+  path : Bytes,
+  offset : Int64,
+  dst : FixedArray[Byte],
+  len : Int32,
+) -> Int32 = "moonnet_vfs_read_at"
+
+///|
+fn c_path_bytes(path : String) -> Bytes {
+  let encoded = @utf8.encode(path[:])
+  let arr : Array[Byte] = Array(capacity=encoded.length() + 1)
+  for b in encoded {
+    arr.push(b)
+  }
+  arr.push(b'\x00')
+  Bytes::from_array(arr[:])
+}
+
+///|
 /// Native OS filesystem rooted at `root`.
 pub struct OsFs {
   root : String
@@ -76,8 +100,11 @@ pub fn OsFs::stat(self : OsFs, path : String) -> Meta raise Refused {
   if is_dir {
     { kind: Kind::Dir, size: 0L, }
   } else {
-    let bytes = self.read(path)
-    { kind: Kind::File, size: bytes.length().to_int64(), }
+    let size = c_vfs_file_size(c_path_bytes(full))
+    if size < 0L {
+      raise Refused::Io("stat failed: " + path)
+    }
+    { kind: Kind::File, size, }
   }
 }
 
@@ -168,11 +195,62 @@ pub impl Fs for OsFs with fn remove(self, path) {
 }
 
 ///|
-/// Open a native file as a 64-bit `@slice.ByteSource`.
+/// Native 64-bit random-access `@slice.ByteSource` backed by `fseeko`/`_fseeki64` + `fread`,
+/// reading only the requested byte range without loading multi-GiB files into RAM.
+struct OsFileSource {
+  path_bytes : Bytes
+  size : Int64
+}
+
+///|
+pub impl @slice.ByteSource for OsFileSource with fn length(self) {
+  self.size
+}
+
+///|
+pub impl @slice.ByteSource for OsFileSource with fn read_at(self, offset, dst) {
+  let want = dst.length()
+  if offset < 0L {
+    raise @slice.Refused::Truncated(offset~, need=want, avail=0)
+  }
+  if want == 0 || offset >= self.size {
+    return 0
+  }
+  let buf = FixedArray::make(want, b'\x00')
+  let got = c_vfs_read_at(self.path_bytes, offset, buf, want)
+  if got < 0 {
+    raise @slice.Refused::Truncated(offset~, need=want, avail=0)
+  }
+  if got > 0 {
+    let raw = Bytes::from_array(buf[:got])
+    dst.copy_from(raw[:], at=0)
+  }
+  got
+}
+
+///|
+/// Open a native file as a 64-bit random-access `@slice.ByteSource` without reading it whole.
 pub fn OsFs::open_source(
   self : OsFs,
   path : String,
-) -> MemFileSource raise Refused {
-  let data = self.read(path)
-  MemFileSource::new(data[:])
+) -> OsFileSource raise Refused {
+  let full = self.resolve(path)
+  if !@xfs.path_exists(full) {
+    raise Refused::NotFound(path~)
+  }
+  let is_dir = @xfs.is_dir(full) catch {
+    e => {
+      let @xfs.IOError(msg) = e
+      raise Refused::Io(msg)
+    }
+  }
+  if is_dir {
+    raise Refused::IsADir(path~)
+  }
+  let path_bytes = c_path_bytes(full)
+  let size = c_vfs_file_size(path_bytes)
+  if size < 0L {
+    raise Refused::Io("stat failed: " + path)
+  }
+  { path_bytes, size, }
 }

@@ -49,6 +49,9 @@ pub(all) struct Meta {
   size : Int64
 }
 
+type OsFileSource
+pub impl @slice.ByteSource for OsFileSource
+
 pub struct OsFs {
   root : String
 }
@@ -56,7 +59,7 @@ pub fn OsFs::exists(Self, String) -> Bool
 pub fn OsFs::list(Self, String) -> Array[String] raise Refused
 pub fn OsFs::mkdir(Self, String) -> Unit raise Refused
 pub fn OsFs::new(root? : String) -> Self
-pub fn OsFs::open_source(Self, String) -> MemFileSource raise Refused
+pub fn OsFs::open_source(Self, String) -> OsFileSource raise Refused
 pub fn OsFs::read(Self, String) -> Bytes raise Refused
 pub fn OsFs::remove(Self, String) -> Unit raise Refused
 pub fn OsFs::stat(Self, String) -> Meta raise Refused

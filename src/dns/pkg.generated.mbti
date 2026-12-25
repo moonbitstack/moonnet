@@ -29,6 +29,8 @@ pub fn Resolver::new(&Transport, seed_id? : Int32) -> Self
 pub async fn Resolver::query(Self, StringView, @moondns.RecordType, rd? : Bool) -> @moondns.Message raise Refused
 pub async fn Resolver::resolve_a(Self, StringView) -> Array[@moonip.Addr] raise Refused
 pub async fn Resolver::resolve_aaaa(Self, StringView) -> Array[@moonip.Addr] raise Refused
+pub async fn Resolver::resolve_caa(Self, StringView) -> Array[(Int32, String, Bytes)] raise Refused
+pub async fn Resolver::resolve_https(Self, StringView) -> Array[(Int32, String, Array[@moondns.SvcParam])] raise Refused
 pub async fn Resolver::resolve_mx(Self, StringView) -> Array[(Int32, String)] raise Refused
 pub async fn Resolver::resolve_srv(Self, StringView) -> Array[(Int32, Int32, Int32, String)] raise Refused
 pub async fn Resolver::resolve_txt(Self, StringView) -> Array[Bytes] raise Refused

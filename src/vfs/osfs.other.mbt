@@ -88,10 +88,27 @@ pub impl Fs for OsFs with fn remove(self, path) {
 }
 
 ///|
+/// Native-only 64-bit random-access file `@slice.ByteSource` placeholder on non-native targets.
+struct OsFileSource {
+  size : Int64
+}
+
+///|
+pub impl @slice.ByteSource for OsFileSource with fn length(self) {
+  self.size
+}
+
+///|
+pub impl @slice.ByteSource for OsFileSource with fn read_at(_self, offset, dst) {
+  raise @slice.Refused::Truncated(offset~, need=dst.length(), avail=0)
+}
+
+///|
 /// Open a file as a 64-bit `@slice.ByteSource` (native-only).
 pub fn OsFs::open_source(
   _self : OsFs,
   _path : String,
-) -> MemFileSource raise Refused {
+) -> OsFileSource raise Refused {
+  let _ : OsFileSource = { size: 0L, }
   raise Refused::Io("OsFs is native-only")
 }

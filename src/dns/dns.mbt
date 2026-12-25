@@ -171,3 +171,38 @@ pub async fn Resolver::resolve_srv(
   }
   out
 }
+
+///|
+/// Resolve RFC 8659 `CAA` `(flags, tag, value)` records for `host`.
+pub async fn Resolver::resolve_caa(
+  self : Resolver,
+  host : StringView,
+) -> Array[(Int32, String, Bytes)] raise Refused {
+  let resp = self.query(host, @moondns.RecordType::CAA)
+  let out : Array[(Int32, String, Bytes)] = []
+  for rr in resp.answers {
+    match rr.rdata {
+      CAA(flags~, tag~, value~) => out.push((flags, tag, value))
+      _ => ()
+    }
+  }
+  out
+}
+
+///|
+/// Resolve RFC 9460 `HTTPS` `(priority, target, params)` records for `host`.
+pub async fn Resolver::resolve_https(
+  self : Resolver,
+  host : StringView,
+) -> Array[(Int32, String, Array[@moondns.SvcParam])] raise Refused {
+  let resp = self.query(host, @moondns.RecordType::HTTPS)
+  let out : Array[(Int32, String, Array[@moondns.SvcParam])] = []
+  for rr in resp.answers {
+    match rr.rdata {
+      HTTPS(priority~, target~, params~) =>
+        out.push((priority, target.to_ascii(), params))
+      _ => ()
+    }
+  }
+  out
+}
