@@ -62,9 +62,9 @@ fn parent_dir(norm : String) -> String {
 
 ///|
 /// In-memory four-target implementation of `Fs`.
-pub struct MemFs {
-  priv files : Map[String, Bytes]
-  priv dirs : Map[String, Bool]
+struct MemFs {
+  files : Map[String, Bytes]
+  dirs : Map[String, Bool]
 }
 
 ///|
@@ -262,8 +262,8 @@ pub fn glob(
 
 ///|
 /// 64-bit random-access `@slice.ByteSource` backed by an immutable in-memory file.
-pub struct MemFileSource {
-  priv inner : @slice.BytesSource
+struct MemFileSource {
+  inner : @slice.BytesSource
 }
 
 ///|

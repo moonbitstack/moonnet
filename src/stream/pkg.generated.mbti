@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moonnet/stream"
 
 import {
@@ -26,32 +26,24 @@ pub(all) suberror Refused {
 }
 
 // Types and methods
-pub struct BufferReader {
-  // private fields
-}
+type BufferReader
 pub fn BufferReader::new(BytesView) -> Self
 pub fn BufferReader::read(Self, Int32) -> Bytes
 pub impl Reader for BufferReader
 
-pub struct BufferStream {
-  // private fields
-}
+type BufferStream
 pub fn BufferStream::new(input? : BytesView) -> Self
 pub fn BufferStream::written(Self) -> Bytes
 pub impl ByteStream for BufferStream
 
-pub struct BufferWriter {
-  // private fields
-}
+type BufferWriter
 pub fn BufferWriter::flush(Self) -> Unit
 pub fn BufferWriter::new(size_hint? : Int32) -> Self
 pub fn BufferWriter::to_bytes(Self) -> Bytes
 pub fn BufferWriter::write(Self, BytesView) -> Int32
 pub impl Writer for BufferWriter
 
-pub struct IpcStream {
-  // private fields
-}
+type IpcStream
 pub fn IpcStream::auto(capacity? : Int32, slot_bytes? : Int32) -> Self raise Refused
 pub fn IpcStream::close_ipc(Self) -> Unit
 pub fn IpcStream::new(&@shm.IpcTransport) -> Self
@@ -60,9 +52,7 @@ pub impl Reader for IpcStream
 pub impl Writer for IpcStream
 pub impl @moonsync.Closable for IpcStream
 
-pub struct PipeStream {
-  // private fields
-}
+type PipeStream
 pub fn PipeStream::buffered_len(Self) -> Int32
 pub fn PipeStream::close_pipe(Self) -> Unit
 pub fn PipeStream::from_pair(@chan.PipeWriter, @chan.PipeReader) -> Self

@@ -39,9 +39,9 @@ pub(open) trait AsyncWriter {
 
 ///|
 /// In-memory `Reader` over an immutable byte slice.
-pub struct BufferReader {
-  priv data : Bytes
-  priv mut pos : Int32
+struct BufferReader {
+  data : Bytes
+  mut pos : Int32
 }
 
 ///|
@@ -70,8 +70,8 @@ pub impl Reader for BufferReader with fn read(self, n) {
 
 ///|
 /// In-memory `Writer` backed by a growable buffer.
-pub struct BufferWriter {
-  priv buf : @buffer.Buffer
+struct BufferWriter {
+  buf : @buffer.Buffer
 }
 
 ///|
@@ -175,10 +175,10 @@ pub(open) trait DatagramSocket {
 
 ///|
 /// In-memory `ByteStream` backed by an input buffer and growable output buffer.
-pub struct BufferStream {
-  priv input : BufferReader
-  priv output : BufferWriter
-  priv mut closed : Bool
+struct BufferStream {
+  input : BufferReader
+  output : BufferWriter
+  mut closed : Bool
 }
 
 ///|

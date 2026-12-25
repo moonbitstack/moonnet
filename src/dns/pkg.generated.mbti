@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moonnet/dns"
 
 import {
@@ -20,15 +20,11 @@ pub(all) suberror Refused {
 }
 
 // Types and methods
-pub struct MockTransport {
-  // private fields
-}
+type MockTransport
 pub fn MockTransport::new(async (BytesView) -> Bytes raise Refused) -> Self
 pub impl Transport for MockTransport
 
-pub struct Resolver {
-  // private fields
-}
+type Resolver
 pub fn Resolver::new(&Transport, seed_id? : Int32) -> Self
 pub async fn Resolver::query(Self, StringView, @moondns.RecordType, rd? : Bool) -> @moondns.Message raise Refused
 pub async fn Resolver::resolve_a(Self, StringView) -> Array[@moonip.Addr] raise Refused

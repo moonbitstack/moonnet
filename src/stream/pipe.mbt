@@ -12,10 +12,10 @@ fn map_sync_err(err : @sync.SyncError) -> Refused {
 ///|
 /// High/low-watermark byte stream backed by `@moonsync/chan.BytePipe`,
 /// implementing `Reader`, `Writer`, and `ByteStream`.
-pub struct PipeStream {
-  priv writer : @syncchan.PipeWriter
-  priv reader : @syncchan.PipeReader
-  priv mut closed : Bool
+struct PipeStream {
+  writer : @syncchan.PipeWriter
+  reader : @syncchan.PipeReader
+  mut closed : Bool
 }
 
 ///|
@@ -128,11 +128,11 @@ pub impl @sync.Closable for PipeStream with fn close_sync(self) {
 ///|
 /// Local IPC byte stream wrapping any `&@moonsync/shm.IpcTransport`
 /// (`AutoIpc` / `ShmRing`).
-pub struct IpcStream {
-  priv transport : &@syncshm.IpcTransport
-  priv mut pending : Bytes
-  priv mut pending_pos : Int32
-  priv mut closed : Bool
+struct IpcStream {
+  transport : &@syncshm.IpcTransport
+  mut pending : Bytes
+  mut pending_pos : Int32
+  mut closed : Bool
 }
 
 ///|

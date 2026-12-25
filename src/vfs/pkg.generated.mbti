@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moonnet/vfs"
 
 import {
@@ -27,15 +27,11 @@ pub(all) enum Kind {
   Dir
 }
 
-pub struct MemFileSource {
-  // private fields
-}
+type MemFileSource
 pub fn MemFileSource::new(BytesView) -> Self
 pub impl @slice.ByteSource for MemFileSource
 
-pub struct MemFs {
-  // private fields
-}
+type MemFs
 pub fn MemFs::exists(Self, String) -> Bool
 pub fn MemFs::list(Self, String) -> Array[String] raise Refused
 pub fn MemFs::mkdir(Self, String) -> Unit raise Refused

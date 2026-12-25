@@ -20,8 +20,8 @@ pub(open) trait Transport {
 
 ///|
 /// In-memory mock `Transport` for deterministic tests.
-pub struct MockTransport {
-  priv handler : async (BytesView) -> Bytes raise Refused
+struct MockTransport {
+  handler : async (BytesView) -> Bytes raise Refused
 }
 
 ///|
@@ -39,9 +39,9 @@ pub impl Transport for MockTransport with fn exchange(self, query) {
 
 ///|
 /// Asynchronous DNS resolver validating response IDs and RCodes via `@moondns`.
-pub struct Resolver {
-  priv transport : &Transport
-  priv mut next_id : Int32
+struct Resolver {
+  transport : &Transport
+  mut next_id : Int32
 }
 
 ///|
