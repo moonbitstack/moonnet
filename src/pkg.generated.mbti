@@ -3,11 +3,14 @@ package "moonbitstack/moonnet"
 
 import {
   "moonbitlang/async/socket",
+  "moonbitlang/core/debug",
   "moonbitstack/mooncred/x509",
+  "moonbitstack/moonknob",
   "moonbitstack/moonnet/spec",
   "moonbitstack/moonnet/tcp",
   "moonbitstack/moonnet/udp",
   "moonbitstack/moontls/tls",
+  "moonbitstack/moonward",
 }
 
 // Values
@@ -15,20 +18,54 @@ pub async fn bind(host? : String, port? : Int32) -> @udp.Socket
 
 pub async fn connect(StringView, alpn? : Array[String], roots? : @x509.Roots, now? : Int64) -> Opened
 
-pub async fn dial(String, port~ : Int32, tls? : @tls.Client, now? : Int64) -> @tcp.Conn
+pub async fn dial(String, port~ : Int32, tls? : @tls.Client, now? : Int64, keepalive? : Bool) -> @tcp.Conn
+
+pub let dial_defaults : DialConfig
+
+pub fn[E : @moonward.ErrorClassified] error_class(E) -> @moonward.ErrorClass
 
 pub async fn listen(host? : String, port? : Int32, tls? : @tls.Server, reuse_addr? : Bool, handshake? : Int32?, cleartext? : Bool) -> @tcp.Listener
 
 pub async fn serve(async (@tcp.Conn, @socket.Addr) -> Unit, host? : String, port? : Int32, tls? : @tls.Server, limit? : Int32, reuse_addr? : Bool, handshake? : Int32?) -> Unit
 
+pub let serve_defaults : ServeConfig
+
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct DialConfig {
+  timeout_ms : Int32
+  attempt_delay_ms : Int32
+  keepalive : Bool
+  nodelay : Bool
+}
+pub fn DialConfig::equal(Self, Self) -> Bool
+pub fn DialConfig::not_equal(Self, Self) -> Bool
+#callsite(autofill(loc))
+pub fn DialConfig::resolve(config? : Self, timeout_ms? : Int32, attempt_delay_ms? : Int32, keepalive? : Bool, nodelay? : Bool, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -> Self
+pub fn DialConfig::to_repr(Self) -> @debug.Repr
+
 pub(all) struct Opened {
   conn : @tcp.Conn
   alpn : String
   target : String
 }
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ServeConfig {
+  host : String
+  port : Int32
+  reuse_addr : Bool
+  handshake_ms : Int32
+  cleartext : Bool
+  trust_proxy : Bool
+}
+pub fn ServeConfig::equal(Self, Self) -> Bool
+pub fn ServeConfig::not_equal(Self, Self) -> Bool
+#callsite(autofill(loc))
+pub fn ServeConfig::resolve(config? : Self, host? : String, port? : Int32, reuse_addr? : Bool, handshake_ms? : Int32, cleartext? : Bool, trust_proxy? : Bool, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -> Self
+pub fn ServeConfig::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 pub using @spec {type Body}

@@ -1,0 +1,25 @@
+// Cross-platform Unix domain sockets (AF_UNIX on native, deterministic MemUnixHub elsewhere).
+import {
+  "moonbitlang/core/encoding/utf8",
+  "moonbitstack/moonnet/stream",
+  "moonbitstack/moonsync" @sync,
+}
+
+import {
+  "moonbitlang/async",
+  "moonbitlang/core/env",
+  "moonbitstack/moonnet/stream",
+  "moonbitstack/moonnet/unix",
+  "moonbitstack/moonsync" @sync,
+} for "test"
+
+warnings = "-29-67-24"
+
+options(
+  "native-stub": [ "unix.c" ],
+  targets: {
+    "conn.native.mbt": [ "native" ],
+    "conn.other.mbt": [ "js", "wasm", "wasm-gc" ],
+    "unix_test.mbt": [ "native", "js", "wasm", "wasm-gc" ],
+  },
+)

@@ -123,6 +123,14 @@ pub extend Refused with Eq::{equal, not_equal}
 pub extend Refused with Debug::{to_repr}
 
 ///|
+pub impl @moonward.ErrorClassified for Refused with fn error_class(self) {
+  match self {
+    Malformed(_) | Unsupported(_) => @moonward.ErrorClass::Refused
+    Closed | Broken(_) => @moonward.ErrorClass::Broken
+  }
+}
+
+///|
 /// The one contract a connection presents, whatever carries it: HTTP/1.1, HTTP/2,
 /// HTTP/3 or WebSocket. Code written against this runs on any of them; an
 /// implementation is all a new protocol needs.

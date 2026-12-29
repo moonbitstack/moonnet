@@ -7,6 +7,7 @@ import {
   "moonbitstack/moonsync/chan",
   "moonbitstack/moonsync/shm",
   "moonbitstack/moonvar/slice",
+  "moonbitstack/moonward",
 }
 
 // Values
@@ -24,6 +25,7 @@ pub(all) suberror Refused {
   Limit(limit~ : Int32)
   Io(String)
 }
+pub impl @moonward.ErrorClassified for Refused
 
 // Types and methods
 type BufferReader

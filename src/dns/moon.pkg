@@ -1,8 +1,21 @@
-// Asynchronous DNS resolution backed by moondns wire messages.
+// Asynchronous DNS resolution backed by moondns wire messages, moonkart TTL cache, and VFS hosts.
 import {
+  "moonbitlang/async",
+  "moonbitlang/async/cond_var",
+  "moonbitlang/async/io",
+  "moonbitlang/async/socket",
   "moonbitlang/core/debug",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
   "moonbitstack/moondns",
+  "moonbitstack/moondns/resolve" @dnsresolve,
   "moonbitstack/moonip",
+  "moonbitstack/moonkart",
+  "moonbitstack/moonnet/tcp",
+  "moonbitstack/moonnet/udp",
+  "moonbitstack/moonnet/vfs",
+  "moonbitstack/moontls/tls",
+  "moonbitstack/moonward",
 }
 
 import {
@@ -10,10 +23,17 @@ import {
   "moonbitstack/moondns",
   "moonbitstack/moonip",
   "moonbitstack/moonnet/dns",
+  "moonbitstack/moonnet/vfs",
 } for "test"
 
-options(
-  targets: { "dns_test.mbt": [ "native", "wasm", "js" ] },
-)
-
 warnings = "-29"
+
+options(
+  targets: {
+    "dns.mbt": [ "native", "wasm", "wasm-gc", "js" ],
+    "cache.mbt": [ "native", "wasm", "wasm-gc", "js" ],
+    "transport.mbt": [ "native", "wasm" ],
+    "dns_test.mbt": [ "native", "wasm", "js" ],
+    "cache_test.mbt": [ "native", "wasm", "js" ],
+  },
+)

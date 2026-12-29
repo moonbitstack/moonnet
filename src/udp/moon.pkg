@@ -3,9 +3,12 @@
 //
 // Sockets exist on the native and wasm backends only.
 import {
+  "moonbitstack/moonnet/stream",
   "moonbitstack/moonquic/conn",
   "moonbitstack/moonquic/frame",
+  "moonbitstack/moonsync" @sync,
   "moonbitstack/moontls/tls",
+  "moonbitstack/moonward",
   "moonbitlang/async",
   "moonbitlang/async/cond_var",
   "moonbitlang/async/socket",
@@ -31,6 +34,7 @@ options(
   targets: {
     "socket.mbt": [ "native", "wasm" ],
     "quic.mbt": [ "native", "wasm" ],
+    "dial.mbt": [ "native", "wasm" ],
     "quic_test.mbt": [ "native", "wasm" ],
     "fixtures_test.mbt": [ "native", "wasm" ],
   },

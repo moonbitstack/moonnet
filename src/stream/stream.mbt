@@ -12,6 +12,14 @@ pub(all) suberror Refused {
 }
 
 ///|
+pub impl @moonward.ErrorClassified for Refused with fn error_class(self) {
+  match self {
+    Limit(..) => @moonward.ErrorClass::Exceeded
+    Closed | Eof | Io(_) => @moonward.ErrorClass::Broken
+  }
+}
+
+///|
 /// Synchronous byte reader contract.
 pub(open) trait Reader {
   fn read(Self, Int32) -> Bytes raise Refused

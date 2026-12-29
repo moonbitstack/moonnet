@@ -5,11 +5,23 @@ import {
   "moonbitlang/async/io",
   "moonbitlang/async/socket",
   "moonbitlang/core/debug",
+  "moonbitstack/moonip",
+  "moonbitstack/moonnet/stream",
+  "moonbitstack/moonsync",
   "moonbitstack/moontls/tls",
+  "moonbitstack/moonward",
 }
 
 // Values
-pub async fn dial(String, port~ : Int32, tls? : @tls.Client, now? : Int64) -> Conn
+pub async fn dial(String, port~ : Int32, tls? : @tls.Client, now? : Int64, keepalive? : Bool) -> Conn
+
+pub async fn dial_eyeballs(String, port~ : Int32, tls? : @tls.Client, now? : Int64, attempt_delay_ms? : Int64, keepalive? : Bool) -> Conn
+
+pub async fn dial_eyeballs_addrs(ArrayView[@moonip.Addr], port~ : Int32, host? : String, tls? : @tls.Client, now? : Int64, resolution_delay_ms? : Int64, attempt_delay_ms? : Int64, keepalive? : Bool) -> Conn
+
+pub let eyeballs_delay_ms : Int64
+
+pub let h2c_preface : Bytes
 
 pub let handshake : Int32
 
@@ -17,7 +29,13 @@ pub let host : String
 
 pub async fn listen(host? : String, port? : Int32, tls? : @tls.Server, reuse_addr? : Bool, handshake? : Int32?, cleartext? : Bool) -> Listener
 
+pub fn parse_proxy_v1(StringView) -> ProxyInfo?
+
+pub fn parse_proxy_v2(BytesView) -> (ProxyInfo, Int32)?
+
 pub let port : Int32
+
+pub let resolution_delay_ms : Int64
 
 pub async fn serve(async (Conn, @socket.Addr) -> Unit, host? : String, port? : Int32, tls? : @tls.Server, limit? : Int32, reuse_addr? : Bool, handshake? : Int32?) -> Unit
 
@@ -29,6 +47,7 @@ pub(all) suberror Refused {
 pub fn Refused::equal(Self, Self) -> Bool
 pub fn Refused::not_equal(Self, Self) -> Bool
 pub fn Refused::to_repr(Self) -> @debug.Repr
+pub impl @moonward.ErrorClassified for Refused
 
 // Types and methods
 type Conn
@@ -39,8 +58,10 @@ pub fn Conn::_get_internal_buffer(Self) -> @io.ReaderBuffer
 pub fn Conn::alpn(Self) -> String?
 pub async fn Conn::client(@socket.Tcp, @tls.Client, String, rand? : (Int32) -> Bytes, now? : Int64) -> Self
 pub fn Conn::close(Self) -> Unit
+pub async fn Conn::close_async(Self) -> Unit
 pub async fn Conn::drop(Self, Int32) -> Int32
 pub async fn Conn::is_alive(Self, wait? : Int32) -> Bool
+pub fn Conn::is_closed(Self) -> Bool
 pub fn Conn::is_tls(Self) -> Bool
 pub async fn Conn::opens_tls(Self) -> Bool
 pub fn Conn::peer(Self) -> Array[Bytes]
@@ -53,6 +74,7 @@ pub async fn Conn::read_until(Self, StringView) -> String?
 pub async fn Conn::secure(Self, @tls.Server, rand? : (Int32) -> Bytes, now? : Int64) -> Self
 pub async fn Conn::server(@socket.Tcp, @tls.Server, rand? : (Int32) -> Bytes, now? : Int64) -> Self
 pub fn Conn::server_name(Self) -> String?
+pub fn Conn::set_keepalive(Self, idle? : Int32, count? : Int32, interval? : Int32) -> Unit raise
 pub async fn Conn::shutdown(Self) -> Unit
 pub async fn Conn::starts_with(Self, BytesView) -> Bool
 pub fn Conn::tls(Self) -> @tls.Conn?
@@ -62,12 +84,48 @@ pub async fn Conn::write_once(Self, Bytes, offset~ : Int32, len~ : Int32) -> Int
 pub async fn Conn::write_reader(Self, &@io.Reader) -> Unit
 pub impl @io.Reader for Conn
 pub impl @io.Writer for Conn
+pub impl @stream.ByteStream for Conn
+pub impl @moonsync.AsyncClosable for Conn
+pub impl @moonsync.Closable for Conn
 
 type Listener
 pub async fn Listener::accept(Self) -> (Conn, @socket.Addr)
 pub fn Listener::addr(Self) -> @socket.Addr
 pub fn Listener::close(Self) -> Unit
 pub async fn Listener::serve(Self, async (Conn, @socket.Addr) -> Unit, limit? : Int32) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) enum MuxProto {
+  Tls(String)
+  Dot
+  H2c
+  Ws
+  Http1
+  Unknown
+}
+pub fn MuxProto::equal(Self, Self) -> Bool
+pub fn MuxProto::not_equal(Self, Self) -> Bool
+pub fn MuxProto::to_repr(Self) -> @debug.Repr
+
+pub struct PortMux {
+  tls : @tls.Server?
+  trust_proxy : Bool
+  handshake_ms : Int32?
+}
+pub async fn PortMux::classify(Self, Conn) -> (Conn, MuxProto, ProxyInfo?)
+pub fn PortMux::new(tls? : @tls.Server, trust_proxy? : Bool, handshake_ms? : Int32?) -> Self
+pub async fn PortMux::serve(Self, Listener, async (Conn, MuxProto, ProxyInfo?, @socket.Addr) -> Unit, limit? : Int32) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ProxyInfo {
+  src : String
+  dst : String
+  src_port : Int32
+  dst_port : Int32
+}
+pub fn ProxyInfo::equal(Self, Self) -> Bool
+pub fn ProxyInfo::not_equal(Self, Self) -> Bool
+pub fn ProxyInfo::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 

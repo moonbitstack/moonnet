@@ -138,9 +138,15 @@ pub async fn dial(
   port~ : Int32,
   tls? : @tls.Client,
   now? : Int64,
+  keepalive~ : Bool = false,
 ) -> Conn {
   let sock = @socket.Tcp::connect_to_host(host, port~)
   errdefer sock.close()
+  if keepalive {
+    sock.enable_keepalive() catch {
+      _ => ()
+    }
+  }
   match tls {
     Some(config) => Conn::client(sock, config, host, now?)
     None => Conn::plain(sock)

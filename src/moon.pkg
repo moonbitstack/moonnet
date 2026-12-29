@@ -2,6 +2,7 @@
 // The wire formats and the adapters are not re-exported — a caller that wants one names it,
 // and nothing is linked for the ones they do not.
 import {
+  "moonbitstack/moonknob",
   "moonbitstack/moonnet/spec",
   "moonbitstack/moonnet/tcp",
   "moonbitstack/moonnet/udp",
@@ -9,6 +10,7 @@ import {
   "moonbitstack/mooncred/x509",
   "moonbitstack/moonurl" @url,
   "moonbitstack/moontls/tls",
+  "moonbitstack/moonward",
 }
 
 // The sockets this re-exports exist on the native and wasm backends, so the front door does
@@ -25,6 +27,7 @@ import {
 options(
   targets: {
     "moonnet.mbt": [ "native", "wasm" ],
+    "knob.mbt": [ "native", "wasm" ],
     "moonnet_test.mbt": [ "native", "wasm" ],
   },
 )

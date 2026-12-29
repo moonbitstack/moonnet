@@ -1,0 +1,12 @@
+// Explicit Clock and Env capability contracts for deterministic testing and zero ambient globals.
+import {
+  "moonbitlang/core/env" @coreenv,
+  "moonbitstack/moondate",
+}
+
+import {
+  "moonbitstack/moondate",
+  "moonbitstack/moonnet/env",
+} for "test"
+
+warnings = "-29"

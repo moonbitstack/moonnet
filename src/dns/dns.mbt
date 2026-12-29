@@ -13,6 +13,14 @@ pub(all) suberror Refused {
 }
 
 ///|
+pub impl @moonward.ErrorClassified for Refused with fn error_class(self) {
+  match self {
+    Wire(_) | InvalidName(_) | MismatchedId(..) => @moonward.ErrorClass::Refused
+    ServerFailure(..) | Transport(_) => @moonward.ErrorClass::Broken
+  }
+}
+
+///|
 /// Open asynchronous DNS packet exchange transport (UDP, TCP, DoT, DoH, or mock).
 pub(open) trait Transport {
   async fn exchange(Self, BytesView) -> Bytes raise Refused
@@ -205,4 +213,26 @@ pub async fn Resolver::resolve_https(
     }
   }
   out
+}
+
+///|
+/// Load and parse a hosts file from any `&@vfs.Fs`.
+pub fn load_hosts(
+  fs : &@vfs.Fs,
+  path~ : String = "/etc/hosts",
+) -> @moondns.HostsTable {
+  let bytes = fs.read(path) catch {
+    _ => return @moondns.HostsTable::parse(""[:])
+  }
+  @moondns.HostsTable::parse(@utf8.decode_lossy(bytes[:])[:])
+}
+
+///|
+/// Load and parse a `resolv.conf` file from any `&@vfs.Fs`.
+pub fn load_resolv(
+  fs : &@vfs.Fs,
+  path~ : String = "/etc/resolv.conf",
+) -> @moondns.ResolvConf {
+  let bytes = fs.read(path) catch { _ => return @moondns.ResolvConf::default() }
+  @moondns.ResolvConf::parse(@utf8.decode_lossy(bytes[:])[:])
 }

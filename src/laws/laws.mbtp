@@ -1,3 +1,11 @@
 predicate valid_pool_size(n : Int) {
   n >= 1 && n <= 4096
 }
+
+predicate close_ordered(read_cancelled : Bool, handle_closed : Bool) {
+  !handle_closed || read_cancelled
+}
+
+predicate valid_peek_cursor(pos : Int, ahead_len : Int) {
+  ahead_len >= 0 && pos >= 0 && pos <= ahead_len
+}

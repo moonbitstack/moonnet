@@ -4,20 +4,31 @@
 //
 // The sockets exist on the native and wasm backends only, so the package is empty elsewhere.
 import {
+  "moonbitstack/moondns/resolve" @dnsresolve,
+  "moonbitstack/moonip",
+  "moonbitstack/moonnet/stream",
+  "moonbitstack/moonsync" @sync,
   "moonbitstack/moontls/tls",
+  "moonbitstack/moonward",
   "moonbitlang/async",
+  "moonbitlang/async/cond_var",
   "moonbitlang/async/io",
   "moonbitlang/async/socket",
   "moonbitlang/core/cmp",
+  "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",
 }
 
 import {
+  "moonbitstack/moonip",
+  "moonbitstack/moonnet/stream",
   "moonbitstack/moonnet/tcp",
+  "moonbitstack/moonsync" @sync,
   "moonbitstack/moontls/tls",
   "moonbitstack/mooncred/x509",
   "moonbitlang/async",
   "moonbitlang/async/socket",
+  "moonbitlang/core/encoding/utf8",
 } for "test"
 
 // `-alert_internal`: the `@io.Reader` contract returns a buffer type async marks internal, and
@@ -28,9 +39,14 @@ warnings = "-alert_internal-29"
 options(
   targets: {
     "conn.mbt": [ "native", "wasm" ],
+    "tls.mbt": [ "native", "wasm" ],
     "serve.mbt": [ "native", "wasm" ],
+    "eyeballs.mbt": [ "native", "wasm" ],
+    "mux.mbt": [ "native", "wasm" ],
     "tcp_test.mbt": [ "native", "wasm" ],
     "stress_test.mbt": [ "native" ],
+    "eyeballs_test.mbt": [ "native", "wasm" ],
+    "mux_test.mbt": [ "native", "wasm" ],
     "fixtures_test.mbt": [ "native", "wasm" ],
   },
 )

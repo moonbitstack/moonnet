@@ -6,4 +6,5 @@
 import {
   "moonbitlang/core/buffer",
   "moonbitstack/moonip",
+  "moonbitstack/moonward",
 }

@@ -1,0 +1,80 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moonnet/proxy"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitstack/moonip",
+  "moonbitstack/moonnet/tcp",
+  "moonbitstack/moontls/tls",
+  "moonbitstack/moonward",
+}
+
+// Values
+pub fn basic_auth(String, String) -> String
+
+pub fn socks5_request(Byte, String, Int32) -> Bytes raise Refused
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror Refused {
+  AuthFailed(String)
+  Protocol(String)
+  Rejected(code~ : Int32, reason~ : String)
+  Transport(String)
+}
+pub impl @moonward.ErrorClassified for Refused
+
+// Types and methods
+pub struct DirectDialer {
+  keepalive : Bool
+}
+pub fn DirectDialer::new(keepalive? : Bool) -> Self
+pub impl Dialer for DirectDialer
+
+pub struct HttpConnectDialer {
+  proxy_host : String
+  proxy_port : Int32
+  proxy_tls : @tls.Client?
+  auth_header : String?
+  upstream : &Dialer
+}
+pub fn HttpConnectDialer::new(String, Int32, proxy_tls? : @tls.Client, auth_header? : String, upstream? : &Dialer) -> Self
+pub impl Dialer for HttpConnectDialer
+
+pub struct ProxyRule {
+  wildcard : Bool
+  cidrs : Array[@moonip.Prefix]
+  domains : Array[String]
+}
+pub fn ProxyRule::bypasses(Self, StringView) -> Bool
+pub fn ProxyRule::parse(StringView) -> Self
+
+pub struct RoutingDialer {
+  proxy : &Dialer
+  direct : &Dialer
+  rule : ProxyRule
+}
+pub fn RoutingDialer::new(&Dialer, ProxyRule, direct? : &Dialer) -> Self
+pub impl Dialer for RoutingDialer
+
+pub struct Socks5Dialer {
+  proxy_host : String
+  proxy_port : Int32
+  auth : SocksAuth?
+  upstream : &Dialer
+}
+pub fn Socks5Dialer::new(String, Int32, auth? : SocksAuth, upstream? : &Dialer) -> Self
+pub impl Dialer for Socks5Dialer
+
+pub(all) struct SocksAuth {
+  user : String
+  pass : String
+}
+pub fn SocksAuth::new(String, String) -> Self
+
+// Type aliases
+
+// Traits
+pub(open) trait Dialer {
+  async fn dial(Self, String, port~ : Int32) -> @tcp.Conn raise Refused
+}

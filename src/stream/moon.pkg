@@ -6,6 +6,7 @@ import {
   "moonbitstack/moonsync" @sync,
   "moonbitstack/moonsync/chan" @syncchan,
   "moonbitstack/moonsync/shm" @syncshm,
+  "moonbitstack/moonward",
 }
 
 import {

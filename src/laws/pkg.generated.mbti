@@ -4,9 +4,15 @@ package "moonbitstack/moonnet/laws"
 // Values
 pub fn clamp_pool_size(Int32) -> Int32
 
+pub fn close_step(Bool, Bool) -> Bool
+
+pub fn peek_advance(Int32, Int32, Int32) -> Int32
+
 pub fn remaining_backoff_ms(Int32, Int32) -> Int32
 
 pub fn valid_port_range(Int32) -> Bool
+
+pub fn vfs_step_depth(Int32, Bool) -> Int32
 
 // Errors
 

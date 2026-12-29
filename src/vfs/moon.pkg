@@ -5,6 +5,7 @@ import {
   "moonbitlang/x/fs" @xfs,
   "moonbitstack/moonglob",
   "moonbitstack/moonvar/slice",
+  "moonbitstack/moonward",
 }
 
 import {

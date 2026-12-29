@@ -1,0 +1,47 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moonnet/unix"
+
+import {
+  "moonbitstack/moonnet/stream",
+  "moonbitstack/moonsync",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+type PipeQueue
+
+pub struct UnixConn {
+  path : String
+  rx : PipeQueue
+  tx : PipeQueue
+  mut read_cancelled : Bool
+  mut closed : Bool
+}
+pub fn UnixConn::cancel_reads(Self) -> Unit
+pub fn UnixConn::close_now(Self) -> Unit
+pub async fn UnixConn::connect(String) -> Self raise @stream.Refused
+pub fn UnixConn::is_closed(Self) -> Bool
+pub fn UnixConn::path(Self) -> String
+pub fn UnixConn::try_read(Self, Int32) -> Bytes? raise @stream.Refused
+pub fn UnixConn::try_write(Self, BytesView) -> Int32 raise @stream.Refused
+pub impl @stream.ByteStream for UnixConn
+pub impl @moonsync.AsyncClosable for UnixConn
+
+pub struct UnixListener {
+  path : String
+  pending : Array[UnixConn]
+  mut closed : Bool
+}
+pub async fn UnixListener::accept(Self) -> UnixConn raise @stream.Refused
+pub async fn UnixListener::bind(String) -> Self raise @stream.Refused
+pub fn UnixListener::close_now(Self) -> Unit
+pub fn UnixListener::path(Self) -> String
+pub fn UnixListener::try_accept(Self) -> UnixConn? raise @stream.Refused
+pub impl @moonsync.AsyncClosable for UnixListener
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,29 @@
+// Open proxy dialer contract, SOCKS5 (RFC 1928/1929), HTTP CONNECT (RFC 9110), and NO_PROXY rules.
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitstack/moonbase/base64",
+  "moonbitstack/moonip",
+  "moonbitstack/moonnet/tcp",
+  "moonbitstack/moontls/tls",
+  "moonbitstack/moonward",
+}
+
+import {
+  "moonbitlang/async",
+  "moonbitlang/async/io",
+  "moonbitstack/moonip",
+  "moonbitstack/moonnet/proxy",
+  "moonbitstack/moonnet/tcp",
+} for "test"
+
+warnings = "-29"
+
+options(
+  targets: {
+    "dialer.mbt": [ "native", "wasm" ],
+    "socks5.mbt": [ "native", "wasm" ],
+    "connect.mbt": [ "native", "wasm" ],
+    "proxy_test.mbt": [ "native", "wasm" ],
+  },
+)

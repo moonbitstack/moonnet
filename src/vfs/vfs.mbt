@@ -30,6 +30,18 @@ pub(all) suberror Refused {
 }
 
 ///|
+pub impl @moonward.ErrorClassified for Refused with fn error_class(self) {
+  match self {
+    NotFound(..)
+    | AlreadyExists(..)
+    | NotADir(..)
+    | IsADir(..)
+    | Permission(..) => @moonward.ErrorClass::Refused
+    Io(_) => @moonward.ErrorClass::Broken
+  }
+}
+
+///|
 /// Open virtual filesystem contract implemented by `MemFs`, `OsFs`, and custom backends.
 pub(open) trait Fs {
   fn read(Self, String) -> Bytes raise Refused

@@ -2,10 +2,14 @@
 package "moonbitstack/moonnet/udp"
 
 import {
+  "moonbitlang/async/cond_var",
   "moonbitlang/async/socket",
   "moonbitlang/core/debug",
+  "moonbitstack/moonnet/stream",
   "moonbitstack/moonquic/conn",
+  "moonbitstack/moonsync",
   "moonbitstack/moontls/tls",
+  "moonbitstack/moonward",
 }
 
 // Values
@@ -31,6 +35,7 @@ pub(all) suberror QuicRefused {
 pub fn QuicRefused::equal(Self, Self) -> Bool
 pub fn QuicRefused::not_equal(Self, Self) -> Bool
 pub fn QuicRefused::to_repr(Self) -> @debug.Repr
+pub impl @moonward.ErrorClassified for QuicRefused
 
 // Types and methods
 pub struct Quic {
@@ -56,14 +61,39 @@ pub async fn Quic::step(Self, timeout? : Int32) -> Bool raise QuicRefused
 pub fn Quic::stop(Self, UInt64, code? : UInt64) -> Unit raise QuicRefused
 pub fn Quic::take(Self, UInt64) -> Bytes raise QuicRefused
 pub fn Quic::write(Self, UInt64, Bytes, fin? : Bool) -> Unit raise QuicRefused
+pub impl @moonsync.AsyncClosable for Quic
+pub impl @moonsync.Closable for Quic
+
+pub struct QuicListener {
+  socket : Socket
+  endpoint : @conn.Endpoint[@socket.Addr]
+  mut closed : Bool
+}
+pub fn QuicListener::addr(Self) -> @socket.Addr
+pub fn QuicListener::close(Self) -> Unit
+pub async fn QuicListener::listen(@tls.Server, host? : String, port? : Int32, cfg? : @conn.Config, rand? : (Int32) -> Bytes) -> Self
+pub fn QuicListener::session_count(Self) -> Int32
+pub async fn QuicListener::step(Self, timeout? : Int32) -> Bool raise QuicRefused
+pub fn QuicListener::take_busy(Self) -> Array[@conn.Session[@socket.Addr]]
+pub impl @moonsync.AsyncClosable for QuicListener
+pub impl @moonsync.Closable for QuicListener
 
 pub struct Socket {
   sock : @socket.UdpServer
+  mut read_cancelled : Bool
+  mut reading : Bool
+  mut closed : Bool
+  read_exit : @cond_var.Cond
 }
 pub fn Socket::addr(Self) -> @socket.Addr
 pub fn Socket::close(Self) -> Unit
+pub async fn Socket::close_async(Self) -> Unit
+pub fn Socket::is_closed(Self) -> Bool
 pub async fn Socket::recv(Self, max? : Int32, timeout? : Int32) -> (Bytes, @socket.Addr)?
 pub async fn Socket::send(Self, @socket.Addr, Bytes) -> Unit
+pub impl @stream.DatagramSocket for Socket
+pub impl @moonsync.AsyncClosable for Socket
+pub impl @moonsync.Closable for Socket
 
 // Type aliases
 

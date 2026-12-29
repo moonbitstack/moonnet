@@ -4,10 +4,13 @@ package "moonbitstack/moonnet/vfs"
 import {
   "moonbitlang/core/debug",
   "moonbitstack/moonvar/slice",
+  "moonbitstack/moonward",
 }
 
 // Values
 pub fn glob(&Fs, String, StringView) -> Array[String] raise Refused
+
+pub fn write_atomic(&Fs, String, BytesView, suffix? : String) -> Unit raise Refused
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -19,8 +22,16 @@ pub(all) suberror Refused {
   Permission(path~ : String)
   Io(String)
 }
+pub impl @moonward.ErrorClassified for Refused
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Change {
+  Write(path~ : String, size~ : Int64)
+  Delete(path~ : String)
+  Mkdir(path~ : String)
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) enum Kind {
   File
@@ -65,6 +76,24 @@ pub fn OsFs::remove(Self, String) -> Unit raise Refused
 pub fn OsFs::stat(Self, String) -> Meta raise Refused
 pub fn OsFs::write(Self, String, BytesView) -> Unit raise Refused
 pub impl Fs for OsFs
+
+pub struct OverlayFs {
+  lower : &Fs
+  upper : MemFs
+  whiteouts : Map[String, Bool]
+  created_dirs : Map[String, Bool]
+}
+pub fn OverlayFs::diff(Self) -> Array[Change]
+pub fn OverlayFs::is_deleted(Self, String) -> Bool
+pub fn OverlayFs::new(&Fs) -> Self
+pub fn OverlayFs::reset(Self) -> Unit
+pub impl Fs for OverlayFs
+
+pub struct ReadOnlyFs {
+  inner : &Fs
+}
+pub fn ReadOnlyFs::new(&Fs) -> Self
+pub impl Fs for ReadOnlyFs
 
 // Type aliases
 

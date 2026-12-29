@@ -4,10 +4,12 @@
 //
 // Sockets exist on the native and wasm backends only.
 import {
+  "moonbitstack/moonknob",
   "moonbitstack/moonnet/spec",
   "moonbitstack/moonnet/tcp",
   "moonbitstack/moonpool",
   "moonbitstack/moonsync" @sync,
+  "moonbitstack/moonward",
   "moonbitlang/async",
   "moonbitlang/async/cond_var",
   "moonbitlang/core/env",
@@ -26,5 +28,9 @@ import {
 warnings = "-29"
 
 options(
-  targets: { "pool.mbt": [ "native", "wasm" ], "pool_test.mbt": [ "native" ] },
+  targets: {
+    "pool.mbt": [ "native", "wasm" ],
+    "share.mbt": [ "native", "wasm" ],
+    "pool_test.mbt": [ "native" ],
+  },
 )

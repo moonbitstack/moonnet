@@ -4,6 +4,7 @@ package "moonbitstack/moonnet/spec"
 import {
   "moonbitlang/core/debug",
   "moonbitstack/moonip",
+  "moonbitstack/moonward",
 }
 
 // Values
@@ -32,6 +33,7 @@ pub(all) suberror Refused {
 pub fn Refused::equal(Self, Self) -> Bool
 pub fn Refused::not_equal(Self, Self) -> Bool
 pub fn Refused::to_repr(Self) -> @debug.Repr
+pub impl @moonward.ErrorClassified for Refused
 
 // Types and methods
 #derive(Eq, @debug.Debug)

@@ -1,0 +1,62 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moonnet/env"
+
+import {
+  "moonbitstack/moondate",
+}
+
+// Values
+pub fn instant(&Clock) -> @moondate.Instant
+
+// Errors
+
+// Types and methods
+pub struct FakeClock {
+  mut current_ns : Int64
+  slept : Array[Int32]
+}
+pub fn FakeClock::advance_ms(Self, Int64) -> Unit
+pub fn FakeClock::advance_ns(Self, Int64) -> Unit
+pub fn FakeClock::from_ns(Int64) -> Self
+pub fn FakeClock::new(start_ms? : Int64) -> Self
+pub fn FakeClock::set_ms(Self, Int64) -> Unit
+pub fn FakeClock::set_ns(Self, Int64) -> Unit
+pub fn FakeClock::slept(Self) -> Array[Int32]
+pub impl Clock for FakeClock
+
+pub struct MapEnv {
+  entries : Map[String, String]
+  mut dir : String
+}
+pub fn MapEnv::new(entries? : Map[String, String], cwd? : String) -> Self
+pub fn MapEnv::set_cwd(Self, String) -> Unit
+pub fn MapEnv::set_var(Self, String, String) -> Unit
+pub fn MapEnv::unset_var(Self, String) -> Unit
+pub impl Env for MapEnv
+
+pub struct OsEnv {
+  priv_tag : Int32
+}
+pub fn OsEnv::new() -> Self
+pub impl Env for OsEnv
+
+pub struct SystemClock {
+  priv_tag : Int32
+}
+pub fn SystemClock::new() -> Self
+pub impl Clock for SystemClock
+
+// Type aliases
+
+// Traits
+pub(open) trait Clock {
+  fn now_ms(Self) -> Int64
+  fn now_ns(Self) -> Int64
+  async fn sleep_ms(Self, Int32) -> Unit
+}
+
+pub(open) trait Env {
+  fn get_var(Self, String) -> String?
+  fn vars(Self) -> Map[String, String]
+  fn cwd(Self) -> String
+}

@@ -12,25 +12,18 @@ pub struct Quic {
   mut bi : UInt64
   mut uni : UInt64
   mut dead : Bool
-  // Streams the peer has sent something on. The codec reports an unknown stream as ended,
-  // because it has no record of one, so a stream this side only wrote on is not ended yet.
+  // Streams the peer has sent something on.
   seen : Map[UInt64, Bool]
-  // Octets handed to `write` on each stream. The send loop keeps its own record of a stream it
-  // has carried data for; a stream opened and never written on has none, and still has to be
-  // reset with a final size rather than not at all.
+  // Octets handed to `write` on each stream.
   sent : Map[UInt64, UInt64]
-  // How the peer ended each stream abruptly: the code of a reset it sent, or of the stop it
-  // asked for. A stream the peer ended with a FIN is not in here.
+  // How the peer ended each stream abruptly.
   errors : Map[UInt64, QuicRefused]
   // Streams this side has abandoned as a sender, with the code it sent.
   abandoned : Map[UInt64, UInt64]
 }
 
 ///|
-/// The clock a QUIC connection counts in: microseconds since the epoch, which is the unit the
-/// recovery, idle and closing-period timers are measured in (RFC 9002 §6). Reading it in
-/// milliseconds leaves every timer a thousand times too long, so a lost packet is never sent
-/// again.
+/// The clock a QUIC connection counts in: microseconds since the epoch (RFC 9002 §6).
 pub fn now() -> Int64 {
   (@env.now() * 1000).reinterpret_as_int64()
 }
@@ -48,195 +41,6 @@ fn entropy(n : Int32) -> Bytes {
 }
 
 ///|
-/// How long a QUIC dial gives one address before it tries the next one as well: the
-/// connection attempt delay of RFC 8305 §5, at the 250 ms §8 recommends.
-pub let attempt_delay : Int32 = 250
-
-///|
-/// Connect to `host:port` and shake hands. The connection is returned once the handshake is
-/// confirmed; `tls` offers `h3` or whatever ALPN the peer is expected to choose.
-///
-/// A name with both an IPv6 and an IPv4 address is dialled as RFC 8305 says: IPv6 first, IPv4
-/// as well once `attempt_delay` milliseconds pass without an answer or the first attempt fails,
-/// and the first handshake to complete is kept. A path that drops datagrams costs one delay,
-/// not a handshake timeout. A name with one address is dialled as it always was.
-pub async fn dial(
-  host : String,
-  port~ : Int32,
-  tls~ : @tls.Client,
-  idle~ : UInt64 = 30000UL,
-  attempt_delay~ : Int32 = attempt_delay,
-) -> Quic raise QuicRefused {
-  race(addresses(host, port), host, tls, idle, attempt_delay)
-}
-
-///|
-/// `dial` to addresses already looked up, such as the ones a service registry gives: they are
-/// tried in the order given, with the same delay between attempts, and `host` is the name the
-/// certificate is checked against.
-pub async fn dial_addrs(
-  addrs : ArrayView[@socket.Addr],
-  host~ : String,
-  tls~ : @tls.Client,
-  idle~ : UInt64 = 30000UL,
-  attempt_delay~ : Int32 = attempt_delay,
-) -> Quic raise QuicRefused {
-  guard !addrs.is_empty() else {
-    raise QuicRefused::Broken("no address to dial")
-  }
-  race(addrs.to_owned(), host, tls, idle, attempt_delay)
-}
-
-///|
-/// The addresses `host` names, IPv6 first (RFC 8305 §4), one of each family at most.
-async fn addresses(
-  host : String,
-  port : Int32,
-) -> Array[@socket.Addr] raise QuicRefused {
-  let found : Array[@socket.Addr] = []
-  for family in [@socket.OnlyV6, @socket.OnlyV4] {
-    let addr = @socket.Addr::resolve(host, port~, protocol=family) catch {
-      _ => continue
-    }
-    if !found.contains(addr) {
-      found.push(addr)
-    }
-  }
-  if found.is_empty() {
-    // Neither family answered on its own; the plain lookup says why.
-    found.push(
-      @socket.Addr::resolve(host, port~) catch {
-        e => raise QuicRefused::Broken("\{e}")
-      },
-    )
-  }
-  found
-}
-
-///|
-/// Shake hands with the first of `addrs` to answer. The first attempt starts at once; each
-/// further one starts when `delay` has passed since the one before, or sooner when an attempt
-/// fails. The first handshake to complete wins and the others are closed; when every attempt
-/// fails, the last failure is raised.
-async fn race(
-  addrs : Array[@socket.Addr],
-  host : String,
-  tls : @tls.Client,
-  idle : UInt64,
-  delay : Int32,
-) -> Quic raise QuicRefused {
-  if addrs.length() == 1 {
-    return attempt(addrs[0], host, tls, idle)
-  }
-  let failures : Array[QuicRefused] = []
-  let failed = @cond_var.Cond()
-  @async.with_task_group(g => {
-    for i, to in addrs {
-      g.spawn_bg(allow_failure=true, () => {
-        let link = attempt(to, host, tls, idle) catch {
-          e => {
-            failures.push(e)
-            failed.broadcast()
-            return
-          }
-        }
-        g.return_immediately(link)
-      })
-      if i + 1 < addrs.length() {
-        let before = failures.length()
-        ignore(
-          @async.with_timeout_opt(delay, () => {
-            while failures.length() == before {
-              failed.wait()
-            }
-          }),
-        )
-      }
-    }
-    while failures.length() < addrs.length() {
-      failed.wait()
-    }
-    raise failures[failures.length() - 1]
-  }) catch {
-    e => raise refusal(e)
-  }
-}
-
-///|
-/// An error out of a task group, as the refusal it carries.
-fn refusal(e : Error) -> QuicRefused {
-  match e {
-    QuicRefused::Timeout => Timeout
-    Broken(why) => Broken(why)
-    Closed => Closed
-    Reset(code) => Reset(code)
-    Stopped(code) => Stopped(code)
-    _ => Broken("\{e}")
-  }
-}
-
-///|
-/// One handshake with one address. The socket is closed on the way out of a handshake that
-/// did not complete, including one cancelled because another address answered first.
-async fn attempt(
-  to : @socket.Addr,
-  host : String,
-  tls : @tls.Client,
-  idle : UInt64,
-) -> Quic raise QuicRefused {
-  // The socket has to be of the same family as the peer, or the kernel refuses the datagram.
-  let socket = bind(host=if to.is_ipv6() { "::" } else { "0.0.0.0" }, port=0) catch {
-    e => raise QuicRefused::Broken("\{e}")
-  }
-  // A handshake that does not complete, or that another address won, leaves no socket behind.
-  errdefer socket.close()
-  let scid = entropy(8)
-  let dcid = entropy(8)
-  let params = @conn.Limits::new(
-    idle_timeout=idle,
-    data=8_000_000UL,
-    stream_data_bidi_local=4_000_000UL,
-    stream_data_bidi_remote=4_000_000UL,
-    stream_data_uni=1_000_000UL,
-    streams_bidi=128UL,
-    streams_uni=16UL,
-  ).params()
-  params.push({ kind: @conn.Kind::InitialScid, value: scid, })
-  let client = @conn.Client::new(
-    tls,
-    host,
-    @conn.encode(params[:]),
-    entropy,
-    dcid,
-    scid,
-    wall(),
-  ) catch {
-    e => raise QuicRefused::Broken("\{e}")
-  }
-  let link : Quic = {
-    socket,
-    to,
-    client,
-    bi: 0UL,
-    uni: 2UL,
-    dead: false,
-    seen: Map([]),
-    sent: Map([]),
-    errors: Map([]),
-    abandoned: Map([]),
-  }
-  let mut rounds = 0
-  while !link.client.is_connected() {
-    if rounds > 600 {
-      raise QuicRefused::Timeout
-    }
-    let _ = link.step(timeout=20)
-    rounds += 1
-  }
-  link
-}
-
-///|
 /// What a QUIC connection will not do.
 #derive(Eq, Debug)
 pub(all) suberror QuicRefused {
@@ -246,11 +50,9 @@ pub(all) suberror QuicRefused {
   Broken(String)
   /// The connection is over.
   Closed
-  /// The stream was abandoned with this application code: the peer sent RESET_STREAM when
-  /// this side was reading it, or this side sent one itself (RFC 9000 §19.4).
+  /// The stream was abandoned with this application code (RFC 9000 §19.4).
   Reset(UInt64)
-  /// The peer sent STOP_SENDING with this code, which says it will read no more of the
-  /// stream; sending on it is over (RFC 9000 §19.5).
+  /// The peer sent STOP_SENDING with this code (RFC 9000 §19.5).
   Stopped(UInt64)
 }
 
@@ -261,8 +63,16 @@ pub extend QuicRefused with Eq::{equal, not_equal}
 pub extend QuicRefused with Debug::{to_repr}
 
 ///|
-/// Send what the connection has queued and take one datagram in, which is one turn of a
-/// handshake or of an exchange. False when nothing arrived within `timeout`.
+pub impl @moonward.ErrorClassified for QuicRefused with fn error_class(self) {
+  match self {
+    Timeout | Broken(_) | Closed => @moonward.ErrorClass::Broken
+    Reset(_) | Stopped(_) => @moonward.ErrorClass::Refused
+  }
+}
+
+///|
+/// Send what the connection has queued and take one datagram in. False when nothing arrived
+/// within `timeout`.
 pub async fn Quic::step(
   self : Quic,
   timeout~ : Int32 = 20,
@@ -289,8 +99,6 @@ pub async fn Quic::step(
     match event {
       @conn.Event::Readable(id) => self.seen[id] = true
       @conn.Event::Reset(id, code) => self.errors[id] = QuicRefused::Reset(code)
-      // §3.5: a STOP_SENDING leaves the sender no choice but to abandon the stream, with the
-      // code the peer gave it.
       @conn.Event::Stopped(id, code) => {
         self.errors[id] = QuicRefused::Stopped(code)
         ignore(self.abandon(id, code))
@@ -303,8 +111,7 @@ pub async fn Quic::step(
 }
 
 ///|
-/// Put `bytes` on `stream`, and end it when `fin`. Raises `Stopped` when the peer has asked
-/// this side to stop sending on the stream, and `Reset` when this side abandoned it.
+/// Put `bytes` on `stream`, and end it when `fin`.
 pub fn Quic::write(
   self : Quic,
   stream : UInt64,
@@ -328,10 +135,7 @@ pub fn Quic::write(
 }
 
 ///|
-/// The octets that arrived on `stream` since the last call; empty when none have. What arrived
-/// before a reset is still handed over first: RFC 9000 §3.2 keeps the octets received up to the
-/// final size readable, and it is the end that is an error. An empty read raises `Reset` once
-/// the peer has abandoned the stream.
+/// The octets that arrived on `stream` since the last call; empty when none have.
 pub fn Quic::take(self : Quic, stream : UInt64) -> Bytes raise QuicRefused {
   let data = self.client.read(stream)
   if data.length() > 0 {
@@ -345,16 +149,13 @@ pub fn Quic::take(self : Quic, stream : UInt64) -> Bytes raise QuicRefused {
 }
 
 ///|
-/// How the peer ended `stream` abruptly, if it did: `Reset` for a stream this side was reading,
-/// `Stopped` for one it was writing. `None` while the stream is live, and after a clean FIN —
-/// which is what `ended` reports.
+/// How the peer ended `stream` abruptly, if it did.
 pub fn Quic::refused(self : Quic, stream : UInt64) -> QuicRefused? {
   self.errors.get(stream)
 }
 
 ///|
-/// Whether the peer has ended `stream`, with every octet of it read. A stream the peer reset is
-/// over too, however much of it arrived.
+/// Whether the peer has ended `stream`, with every octet of it read.
 pub fn Quic::ended(self : Quic, stream : UInt64) -> Bool {
   if self.errors.get(stream) is Some(QuicRefused::Reset(_)) {
     return true
@@ -363,10 +164,7 @@ pub fn Quic::ended(self : Quic, stream : UInt64) -> Bool {
 }
 
 ///|
-/// Abandon `stream` as a sender: send RESET_STREAM carrying `code`, and drop what the send loop
-/// still holds for it (RFC 9000 §3.5, §19.4). Zero, the default, is NO_ERROR (§20.1). Writing
-/// on the stream afterwards raises `Reset`. A stream this side only reads may be reset too: it
-/// closes this side's sending half, which is what a reply abandoned half way needs.
+/// Abandon `stream` as a sender by sending RESET_STREAM carrying `code` (RFC 9000 §19.4).
 pub fn Quic::reset(
   self : Quic,
   stream : UInt64,
@@ -385,9 +183,7 @@ pub fn Quic::reset(
 }
 
 ///|
-/// Ask the peer to stop sending on `stream`, with STOP_SENDING carrying `code` (RFC 9000
-/// §19.5): the octets already on their way are dropped when they arrive, and `take` raises
-/// `Reset` if the peer answers with one. Zero, the default, is NO_ERROR (§20.1).
+/// Ask the peer to stop sending on `stream` with STOP_SENDING carrying `code` (RFC 9000 §19.5).
 pub fn Quic::stop(
   self : Quic,
   stream : UInt64,
@@ -406,10 +202,6 @@ pub fn Quic::stop(
 }
 
 ///|
-/// Queue a RESET_STREAM for `stream` and cancel what is queued on it, answering whether the
-/// connection could take the frame. The send loop queues the frame itself while it still holds
-/// the stream; a stream whose data has all been acknowledged has been released there, and then
-/// the frame is queued here with the final size this side wrote.
 fn Quic::abandon(self : Quic, stream : UInt64, code : UInt64) -> Bool {
   if self.client.buffered(stream) > 0UL {
     self.client.sender.abandon(stream, code)
@@ -425,7 +217,7 @@ fn Quic::abandon(self : Quic, stream : UInt64, code : UInt64) -> Bool {
 }
 
 ///|
-/// The next bidirectional stream this side opens: 0, 4, 8, … as RFC 9000 §2.1 numbers them.
+/// The next bidirectional stream this side opens: 0, 4, 8, ...
 pub fn Quic::open_bi(self : Quic) -> UInt64 {
   let id = self.bi
   self.bi += 4UL
@@ -451,4 +243,113 @@ pub fn Quic::alpn(self : Quic) -> String? {
 pub fn Quic::close(self : Quic) -> Unit {
   self.dead = true
   self.socket.close()
+}
+
+///|
+pub impl @sync.Closable for Quic with fn close_sync(self) {
+  self.close()
+}
+
+///|
+pub impl @sync.AsyncClosable for Quic with fn close_async(self) {
+  self.dead = true
+  self.socket.close_async()
+}
+
+///|
+/// Server-side QUIC listener driving `@moonquic/conn.Endpoint` over a bound UDP `Socket`.
+pub struct QuicListener {
+  socket : Socket
+  endpoint : @conn.Endpoint[@socket.Addr]
+  mut closed : Bool
+}
+
+///|
+/// Bind a UDP socket on `host:port` and create a server-side `QuicListener`.
+pub async fn QuicListener::listen(
+  tls : @tls.Server,
+  host~ : String = "127.0.0.1",
+  port~ : Int32 = 12000,
+  cfg~ : @conn.Config = @conn.Config::default(),
+  rand? : (Int32) -> Bytes,
+) -> QuicListener {
+  let socket = bind(host~, port~)
+  let endpoint = @conn.Endpoint::server(cfg, tls, rand=rand.unwrap_or(entropy))
+  { socket, endpoint, closed: false, }
+}
+
+///|
+/// The local UDP address listened on (port 0 resolves to the OS-assigned port).
+pub fn QuicListener::addr(self : QuicListener) -> @socket.Addr {
+  self.socket.addr()
+}
+
+///|
+/// Number of active QUIC sessions tracked by the underlying endpoint.
+pub fn QuicListener::session_count(self : QuicListener) -> Int32 {
+  self.endpoint.count()
+}
+
+///|
+/// Perform one receive/tick/flush turn of the server endpoint. Returns `true` if a datagram
+/// was received within `timeout` milliseconds.
+pub async fn QuicListener::step(
+  self : QuicListener,
+  timeout~ : Int32 = 20,
+) -> Bool raise QuicRefused {
+  if self.closed {
+    return false
+  }
+  let mut progress = false
+  let arrived = self.socket.recv(timeout~) catch {
+    e => raise QuicRefused::Broken("\{e}")
+  }
+  if arrived is Some((bytes, from)) {
+    progress = true
+    self.endpoint.recv(bytes, from, now(), wall=wall()) catch {
+      e => raise QuicRefused::Broken("\{e}")
+    }
+  }
+  self.endpoint.tick(now())
+  while true {
+    let out = self.endpoint.poll_out(now()) catch {
+      e => raise QuicRefused::Broken("\{e}")
+    }
+    match out {
+      Some((datagram, to)) => {
+        self.socket.send(to, datagram) catch {
+          e => raise QuicRefused::Broken("\{e}")
+        }
+        progress = true
+      }
+      None => break
+    }
+  }
+  progress
+}
+
+///|
+/// Sessions that currently have events or readable stream data ready to service.
+pub fn QuicListener::take_busy(
+  self : QuicListener,
+) -> Array[@conn.Session[@socket.Addr]] {
+  self.endpoint.take_busy()
+}
+
+///|
+/// Close the listener socket.
+pub fn QuicListener::close(self : QuicListener) -> Unit {
+  self.closed = true
+  self.socket.close()
+}
+
+///|
+pub impl @sync.Closable for QuicListener with fn close_sync(self) {
+  self.close()
+}
+
+///|
+pub impl @sync.AsyncClosable for QuicListener with fn close_async(self) {
+  self.closed = true
+  self.socket.close_async()
 }

@@ -10,6 +10,7 @@ import {
   "moonbitstack/moonhttp/header",
   "moonbitstack/moonhttp/http1",
   "moonbitstack/moonhttp/ws" @frame,
+  "moonbitstack/moonsync" @sync,
   "moonbitstack/moonurl" @url,
   "moonbitstack/moontls/tls",
   "moonbitlang/async",
@@ -27,6 +28,7 @@ import {
   "moonbitstack/mooncrypt/hash/sha1",
   "moonbitstack/moonhttp/http1",
   "moonbitstack/moonhttp/ws" @frame,
+  "moonbitstack/moonsync" @sync,
   "moonbitlang/async",
   "moonbitlang/core/encoding/utf8",
 } for "test"
@@ -37,7 +39,8 @@ warnings = "-29"
 
 options(
   targets: {
-    "ws.mbt": [ "native", "wasm" ],
+    "conn.mbt": [ "native", "wasm" ],
+    "client.mbt": [ "native", "wasm" ],
     "ws_test.mbt": [ "native", "wasm" ],
   },
 )
